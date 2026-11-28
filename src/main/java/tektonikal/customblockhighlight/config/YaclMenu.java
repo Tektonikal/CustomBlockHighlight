@@ -406,6 +406,10 @@ public final class YaclMenu {
 		public final Option<Float> o_lineCutSpeed = speed(ANIMATION_SPEED, c -> c.lineCutSpeed, (c, v) -> c.lineCutSpeed = v);
 		public final Option<Boolean> o_lineCutOut = toggle(named(DASH, "cbh.config.out"), null, true, c -> c.lineCutOut, (c, v) -> c.lineCutOut = v);
 		public final Option<Float> o_lineCutOutSpeed = speed(ANIMATION_SPEED, c -> c.lineCutOutSpeed, (c, v) -> c.lineCutOutSpeed = v);
+		public final Option<Boolean> o_animateThicknessMults = toggle(named(DASH, "cbh.config.in"), null, true, c -> c.animateThicknessMults, (c, v) -> c.animateThicknessMults = v);
+		public final Option<Float> o_thicknessMultSpeed = speed(ANIMATION_SPEED, c -> c.thicknessMultSpeed, (c, v) -> c.thicknessMultSpeed = v);
+		public final Option<Boolean> o_thicknessMultOut = toggle(named(DASH, "cbh.config.out"), null, true, c -> c.thicknessMultOut, (c, v) -> c.thicknessMultOut = v);
+		public final Option<Float> o_thicknessMultOutSpeed = speed(ANIMATION_SPEED, c -> c.thicknessMultOutSpeed, (c, v) -> c.thicknessMultOutSpeed = v);
 		public final Option<Boolean> o_connectedBlocks = toggle(named(DASH, "cbh.config.connected_outlines"), "cbh.config.connected_outlines.description", false, c -> c.connectedBlocks, (c, v) -> c.connectedBlocks = v);
 		public final Option<Boolean> o_updateWhenUnfocused = toggle(named(DASH, "cbh.config.update_when_unfocused"), "cbh.config.update_when_unfocused.description", false, c -> c.updateWhenUnfocused, (c, v) -> c.updateWhenUnfocused = v);
 		public final Option<Boolean> o_crystalHelper = toggle(named(DASH, "cbh.config.enabled"), "cbh.config.crystal_helper.description", true, c -> c.crystalHelper, (c, v) -> c.crystalHelper = v);
@@ -501,6 +505,13 @@ public final class YaclMenu {
 									.option(o_lineCutOutSpeed)
 									.build())
 							.group(OptionGroup.createBuilder()
+									.name(Component.translatable("cbh.config.thickness_multipliers"))
+									.option(o_animateThicknessMults)
+									.option(o_thicknessMultSpeed)
+									.option(o_thicknessMultOut)
+									.option(o_thicknessMultOutSpeed)
+									.build())
+							.group(OptionGroup.createBuilder()
 									.name(Component.translatable("cbh.config.rotation"))
 									.option(o_rotations)
 									.option(o_rotationSpeed)
@@ -566,7 +577,7 @@ public final class YaclMenu {
 		void refresh() {
 			BlockHighlightConfig c = ACTIVE_INSTANCE;
 			boolean global = c.enableModRendering;
-			available(global, PRIMARY_OPTIONS.enabled, o_fillEnabled, o_doEasing, o_fadeIn, o_fadeOut, o_scale, o_scaleOut, o_animateLineThickness, o_lineThicknessOut, o_animateLineCuts, o_lineCutOut,
+			available(global, PRIMARY_OPTIONS.enabled, o_fillEnabled, o_doEasing, o_fadeIn, o_fadeOut, o_scale, o_scaleOut, o_animateLineThickness, o_lineThicknessOut, o_animateLineCuts, o_lineCutOut, o_animateThicknessMults, o_thicknessMultOut,
 					o_crystalHelper, o_allowLiquids, o_rotations, o_allowEntities, o_showWhenNoInteraction, o_showWhenNoHud,
 					o_connectedBlocks, o_updateWhenUnfocused, o_restyleOtherOutlines, o_highlightBarriers);
 			available(global && c.allowLiquids, o_whenHoldingAppropriate, o_onlySourceBlocks);
@@ -591,6 +602,8 @@ public final class YaclMenu {
 			available(global && c.lineThicknessOut, o_lineThicknessOutSpeed);
 			available(global && c.animateLineCuts, o_lineCutSpeed);
 			available(global && c.lineCutOut, o_lineCutOutSpeed);
+			available(global && c.animateThicknessMults, o_thicknessMultSpeed);
+			available(global && c.thicknessMultOut, o_thicknessMultOutSpeed);
 			available(global && c.crystalHelper, o_crystalHelperOnlyWhenHolding, o_crystalHelperFillColor, o_crystalHelperLineColor);
 			available(global && c.rotations, o_rotationSpeed);
 		}

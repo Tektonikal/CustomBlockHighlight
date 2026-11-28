@@ -196,6 +196,12 @@ public class CBHOneConfig extends Config {
 		toggle("lineCutOut", "cbh.config.out", null, c -> c.lineCutOut, (c, v) -> c.lineCutOut = v, global);
 		slider("lineCutOutSpeed", "cbh.config.speed", null, c -> c.lineCutOutSpeed, (c, v) -> c.lineCutOutSpeed = v, BlockHighlightConfig.ANIMATION_SPEED, () -> global.getAsBoolean() && getActiveInstance().lineCutOut);
 
+		beginAccordion("thicknessMultGroup", "cbh.config.thickness_multipliers");
+		toggle("animateThicknessMults", "cbh.config.in", null, c -> c.animateThicknessMults, (c, v) -> c.animateThicknessMults = v, global);
+		slider("thicknessMultSpeed", "cbh.config.speed", null, c -> c.thicknessMultSpeed, (c, v) -> c.thicknessMultSpeed = v, BlockHighlightConfig.ANIMATION_SPEED, () -> global.getAsBoolean() && getActiveInstance().animateThicknessMults);
+		toggle("thicknessMultOut", "cbh.config.out", null, c -> c.thicknessMultOut, (c, v) -> c.thicknessMultOut = v, global);
+		slider("thicknessMultOutSpeed", "cbh.config.speed", null, c -> c.thicknessMultOutSpeed, (c, v) -> c.thicknessMultOutSpeed = v, BlockHighlightConfig.ANIMATION_SPEED, () -> global.getAsBoolean() && getActiveInstance().thicknessMultOut);
+
 		beginAccordion("rotationGroup", "cbh.config.rotation");
 		toggle("rotations", "cbh.config.rotations", "cbh.config.rotations.description", c -> c.rotations, (c, v) -> c.rotations = v, global);
 		aliases("spin", "tilt");

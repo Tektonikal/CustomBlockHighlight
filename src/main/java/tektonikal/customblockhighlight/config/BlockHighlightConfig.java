@@ -199,7 +199,7 @@ public class BlockHighlightConfig {
 	public LineConfig tertiary = extraLayer();
 
 	private static LineConfig extraLayer() {
-		return new LineConfig(false, new ColorSetting(Color.WHITE, Color.BLACK, 255, new RainbowSettings(false, 5, 250, 1, 1)), 5F, DepthTestMode.ALWAYS_PASS, 0, 1, FaceMode.ALL, ShapeStyle.CLASSIC_BOX, 0, 0, 1, 1);
+		return new LineConfig(false, new ColorSetting(Color.WHITE, Color.BLACK, 255, new RainbowSettings(false, 5, 250, 1, 1)), 5F, DepthTestMode.NORMAL, 0, 1, FaceMode.ALL, ShapeStyle.CLASSIC_BOX, 0, 0, 1, 1);
 	}
 
 	public List<LineConfig> lineConfigs() {
@@ -214,7 +214,7 @@ public class BlockHighlightConfig {
 		public ShapeStyle fillShape = ShapeStyle.CLASSIC_BOX;
 		public float fillExpandBlocks = 0F;
 	public float fillExpandPercent = 1F;
-		public DepthTestMode fillDepthTest = DepthTestMode.HIDDEN_ONLY;
+		public DepthTestMode fillDepthTest = DepthTestMode.NORMAL;
 		public BlendMode fillBlend = BlendMode.NORMAL;
 		public ScreenOutline fillScreenOutline = new ScreenOutline();
 	public boolean doEasing = false;
@@ -239,6 +239,10 @@ public class BlockHighlightConfig {
 	public float lineCutSpeed = 15F;
 	public boolean lineCutOut = false;
 	public float lineCutOutSpeed = 15F;
+	public boolean animateThicknessMults = false;
+	public float thicknessMultSpeed = 15F;
+	public boolean thicknessMultOut = false;
+	public float thicknessMultOutSpeed = 15F;
 	public boolean crystalHelper = false;
 	public boolean crystalHelperOnlyWhenHolding = true;
 	public Color crystalHelperLineColor = Color.RED;

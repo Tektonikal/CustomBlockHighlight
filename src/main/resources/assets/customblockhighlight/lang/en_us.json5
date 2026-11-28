@@ -44,6 +44,7 @@
       "scale": "Scaling Animation",
       "line_thickness": "Line Thickness Animation",
       "line_cuts": "Line Cut Animation",
+      "thickness_multipliers": "Thickness Multiplier Animation",
       "copy_to_clipboard": "Copy To Clipboard",
       "copy": "Copy",
       "load_from_clipboard": "Load From Clipboard",

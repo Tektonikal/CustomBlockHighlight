@@ -133,6 +133,13 @@ public record ShapeGeometry(List<Line> lines, List<Quad> quads) {
 				continue;
 			}
 			int d = dirs[q], a = AXIS[d], u = (a + 1) % 3, v = (a + 2) % 3;
+			int[] over = new int[n];
+			int overCount = 0;
+			for (int o = 0; o < n; o++) {
+				double[] other = rects[o];
+				if (o != q && other != null && AXIS[dirs[o]] == a && meets(other[1], other[2], rect[1], rect[2]) && meets(other[3], other[4], rect[3], rect[4])) over[overCount++] = o;
+			}
+			over = Arrays.copyOf(over, overCount);
 			List<Double> us = new ArrayList<>(List.of(rect[1], rect[2])), vs = new ArrayList<>(List.of(rect[3], rect[4]));
 			for (int o = 0; o < n; o++) {
 				double[] other = rects[o];
@@ -156,7 +163,7 @@ public record ShapeGeometry(List<Line> lines, List<Quad> quads) {
 				for (int j = 0; j + 1 < vCuts.length; j++) {
 					double u0 = uCuts[i], u1 = uCuts[i + 1], v0 = vCuts[j], v1 = vCuts[j + 1];
 					double um = u0 + (u1 - u0) * 0.4871, vm = v0 + (v1 - v0) * 0.5137;
-					if (insideModel(rects, dirs, q, d, rect[0], um, vm)) continue;
+					if (insideModel(rects, dirs, over, q, d, rect[0], um, vm)) continue;
 					kept.add(SIGN[d] > 0
 							? new Vec3[]{point(a, rect[0], u, u0, v, v0), point(a, rect[0], u, u1, v, v0), point(a, rect[0], u, u1, v, v1), point(a, rect[0], u, u0, v, v1)}
 							: new Vec3[]{point(a, rect[0], u, u0, v, v0), point(a, rect[0], u, u0, v, v1), point(a, rect[0], u, u1, v, v1), point(a, rect[0], u, u1, v, v0)});
@@ -166,12 +173,10 @@ public record ShapeGeometry(List<Line> lines, List<Quad> quads) {
 		return kept;
 	}
 
-	private static boolean insideModel(double[][] rects, int[] dirs, int q, int d, double plane, double pu, double pv) {
-		int a = AXIS[d];
+	private static boolean insideModel(double[][] rects, int[] dirs, int[] over, int q, int d, double plane, double pu, double pv) {
 		int winding = 0;
-		for (int o = 0; o < rects.length; o++) {
+		for (int o : over) {
 			double[] other = rects[o];
-			if (o == q || other == null || AXIS[dirs[o]] != a) continue;
 			if (!(other[1] < pu && other[2] > pu && other[3] < pv && other[4] > pv)) continue;
 			double ahead = (other[0] - plane) * SIGN[d];
 			if (Math.abs(ahead) <= EPS) {

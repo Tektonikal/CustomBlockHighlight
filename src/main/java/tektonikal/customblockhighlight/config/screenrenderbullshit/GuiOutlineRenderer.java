@@ -56,7 +56,7 @@ public class GuiOutlineRenderer extends PictureInPictureRenderer<EvilRenderState
 
 		Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
 
-		blockModelResolver.update(blockModelRenderState, renderState.preset().block.defaultBlockState(), BlockDisplayContext.create());
+		blockModelResolver.update(blockModelRenderState, renderState.preset().preview.block.defaultBlockState(), BlockDisplayContext.create());
 
 		Quaternionf rotation = PreviewOutline.rotation(renderState.xAngle(), renderState.yAngle());
 
@@ -85,12 +85,12 @@ public class GuiOutlineRenderer extends PictureInPictureRenderer<EvilRenderState
 		poseStack.pushPose();
 		poseStack.translate(-0.5F, -0.5F, -0.5F);
 		//? if >=26.1 {
-		blockModelResolver.update(blockModelRenderState, renderState.preset().block.defaultBlockState(), BlockDisplayContext.create());
+		blockModelResolver.update(blockModelRenderState, renderState.preset().preview.block.defaultBlockState(), BlockDisplayContext.create());
 		FeatureRenderDispatcher featureRenderDispatcher = Minecraft.getInstance().gameRenderer.getFeatureRenderDispatcher();
 		blockModelRenderState.submit(poseStack, featureRenderDispatcher.getSubmitNodeStorage(), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 		featureRenderDispatcher.renderAllFeatures();
 		//?} else {
-		/^Minecraft.getInstance().getBlockRenderer().renderSingleBlock(renderState.preset().block.defaultBlockState(), poseStack, bufferSource, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+		/^Minecraft.getInstance().getBlockRenderer().renderSingleBlock(renderState.preset().preview.block.defaultBlockState(), poseStack, bufferSource, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 		^///?}
 		poseStack.popPose();
 

@@ -145,6 +145,7 @@ public final class Renderer {
 	private static float scaleProg = 0;
 	private static float lineProg = 0;
 	private static float cutProg = 0;
+	private static float multProg = 0;
 	private static Quaternionf rotation = new Quaternionf();
 	private static final BoxRoll roll = new BoxRoll();
 
@@ -215,12 +216,14 @@ public final class Renderer {
 		LineState state = lineStates.get(layer);
 		float[] cuts = LineState.animatedCuts(state.cutFromCenter, state.cutFromCorner, cutProg);
 		float center = cuts[0], corner = cuts[1];
+		// the multipliers grow out of an even line (1)
+		float outer = 1 + (cfg.outerThicknessMult - 1) * multProg, inner = 1 + (cfg.innerThicknessMult - 1) * multProg;
 		Pair<Color, Color> cols = cfg.color.getColors(obstructed, getActiveInstance().crystalHelperLineColor);
 		Vertexer.beginLayer(cfg.lineBlend);
 		try {
 			if (cfg.screenOutline.enabled) {
 				float[] fades = state.lineFades;
-				Vertexer.vertexScreenBox(stack.last(), buffer, screenParts(cfg.shapeStyle, fades, zeroed), cfg.screenOutline, cols, Math.round(mostVisible(fades)), cfg.lineWidth * lineProg, center, corner, cfg.outerThicknessMult, cfg.innerThicknessMult);
+				Vertexer.vertexScreenBox(stack.last(), buffer, screenParts(cfg.shapeStyle, fades, zeroed), cfg.screenOutline, cols, Math.round(mostVisible(fades)), cfg.lineWidth * lineProg, center, corner, outer, inner);
 			} else if (cfg.shapeStyle != ShapeStyle.CLASSIC_BOX) {
 				float[] fades = rotateFaceFades(state.lineFades);
 				PoseStack.Pose pose = stack.last();
@@ -231,15 +234,15 @@ public final class Renderer {
 				float width = cfg.lineWidth * lineProg;
 				ShapeLayer shape = shapeLayer(cfg.shapeStyle);
 				if (unified(getActiveInstance())) {
-					for (Line line : shape.edges.of(shape.quads)) renderLine(line, pose, buffer, c1, c2, zeroMin, normalised, LineState.faceAlpha(line.dirMask, fades, 0), width, center, corner, cfg);
-					for (Quad quad : shape.leavingQuads) renderQuadEdges(quad, pose, buffer, c1, c2, zeroMin, normalised, fades, width, center, corner, cfg);
+					for (Line line : shape.edges.of(shape.quads)) renderLine(line, pose, buffer, c1, c2, zeroMin, normalised, LineState.faceAlpha(line.dirMask, fades, 0), width, center, corner, outer, inner);
+					for (Quad quad : shape.leavingQuads) renderQuadEdges(quad, pose, buffer, c1, c2, zeroMin, normalised, fades, width, center, corner, outer, inner);
 				} else {
 					int edgeAlpha = Math.round(state.edgeAlpha);
-					for (Line line : shape.lines) renderLine(line, pose, buffer, c1, c2, zeroMin, normalised, LineState.faceAlpha(line.dirMask, fades, edgeAlpha), width, center, corner, cfg);
-					for (Line line : shape.leavingLines) renderLine(line, pose, buffer, c1, c2, zeroMin, normalised, LineState.faceAlpha(line.dirMask, fades, edgeAlpha), width, center, corner, cfg);
+					for (Line line : shape.lines) renderLine(line, pose, buffer, c1, c2, zeroMin, normalised, LineState.faceAlpha(line.dirMask, fades, edgeAlpha), width, center, corner, outer, inner);
+					for (Line line : shape.leavingLines) renderLine(line, pose, buffer, c1, c2, zeroMin, normalised, LineState.faceAlpha(line.dirMask, fades, edgeAlpha), width, center, corner, outer, inner);
 				}
 			} else {
-				Vertexer.vertexBoxLines(stack.last(), buffer, zeroed, cols, rotateFaceFades(state.lineFades), cfg.lineWidth * lineProg, center, corner, cfg.outerThicknessMult, cfg.innerThicknessMult);
+				Vertexer.vertexBoxLines(stack.last(), buffer, zeroed, cols, rotateFaceFades(state.lineFades), cfg.lineWidth * lineProg, center, corner, outer, inner);
 			}
 		} finally {
 			Vertexer.endLayer();
@@ -248,34 +251,33 @@ public final class Renderer {
 		get().pop();
 	}
 
-	private static void renderLine(Line line, PoseStack.Pose pose, VertexConsumer buffer, int c1, int c2, Vec3 zeroMin, double normalised, int alpha, float width, float cutFromCenter, float cutFromCorner, BlockHighlightConfig.LineConfig cfg) {
+	private static void renderLine(Line line, PoseStack.Pose pose, VertexConsumer buffer, int c1, int c2, Vec3 zeroMin, double normalised, int alpha, float width, float cutFromCenter, float cutFromCorner, float outer, float inner) {
 		int a = c1, b = c2;
 		if (c1 != c2) {
 			a = Vertexer.getLerpedRGB(c1, c2, (float) (zeroMin.distanceTo(line.minPos) / normalised));
 			b = Vertexer.getLerpedRGB(c1, c2, (float) (zeroMin.distanceTo(line.maxPos) / normalised));
 		}
-		line.render(pose, buffer, a, b, alpha, width, cutFromCenter, cutFromCorner, cfg.outerThicknessMult, cfg.innerThicknessMult);
+		line.render(pose, buffer, a, b, alpha, width, cutFromCenter, cutFromCorner, outer, inner);
 	}
 
-	private static void renderQuadEdges(Quad quad, PoseStack.Pose pose, VertexConsumer buffer, int c1, int c2, Vec3 zeroMin, double normalised, float[] fades, float width, float cutFromCenter, float cutFromCorner, BlockHighlightConfig.LineConfig cfg) {
+	private static void renderQuadEdges(Quad quad, PoseStack.Pose pose, VertexConsumer buffer, int c1, int c2, Vec3 zeroMin, double normalised, float[] fades, float width, float cutFromCenter, float cutFromCorner, float outer, float inner) {
 		for (int e = 0; e < 4; e++) {
 			if (quad.edgeMasks[e] == 0) continue;
 			Vec3 from = quad.corners[e], to = quad.corners[(e + 1) % 4];
 			if (from.distanceToSqr(to) < 1.0E-12) continue;
 			Line edge = new Line(from, to);
 			edge.alphaMultiplier = quad.alphaMultiplier;
-			renderLine(edge, pose, buffer, c1, c2, zeroMin, normalised, LineState.faceAlpha(quad.edgeMasks[e], fades, 0), width, cutFromCenter, cutFromCorner, cfg);
+			renderLine(edge, pose, buffer, c1, c2, zeroMin, normalised, LineState.faceAlpha(quad.edgeMasks[e], fades, 0), width, cutFromCenter, cutFromCorner, outer, inner);
 		}
 	}
 
 	// push back faces away instead of pulling them in, otherwise the fill breaks near the block's edges (doubled on normal, missing on concealed only)
 	private record FillSide(PoseStack.Pose pose, VertexConsumer buffer, Pair<Color, Color> cols, Vec3 zeroMin, float normaliser, Boolean back) {
-		// culled by winding: corners as given show from inside, reordered from outside
+		// back is null when nothing is culled. culled by winding: corners as given show from inside, reordered from outside.
+		// two-sided faces draw both windings in the front pass, so neither side gets pushed away
 		void quad(Vec3[] corners, int alpha, boolean twoSided) {
-			if (back == null || back && !twoSided) Vertexer.vertexQuad(pose, buffer, cols, alpha, zeroMin, normaliser, corners);
-			if (back == null || back) return;
-			Vertexer.vertexQuad(pose, buffer, cols, alpha, zeroMin, normaliser, corners[0], corners[3], corners[2], corners[1]);
-			if (twoSided) Vertexer.vertexQuad(pose, buffer, cols, alpha, zeroMin, normaliser, corners);
+			if (back == null || back != twoSided) Vertexer.vertexQuad(pose, buffer, cols, alpha, zeroMin, normaliser, corners);
+			if (Boolean.FALSE.equals(back)) Vertexer.vertexQuad(pose, buffer, cols, alpha, zeroMin, normaliser, corners[0], corners[3], corners[2], corners[1]);
 		}
 	}
 
@@ -558,7 +560,7 @@ public final class Renderer {
 				} else {
 					int c1 = cols.first().getRGB() & 0xFFFFFF;
 					int c2 = cols.second().getRGB() & 0xFFFFFF;
-					shape.forAllEdges((x1, y1, z1, x2, y2, z2) -> renderLine(new Line(new Vec3(x1, y1, z1), new Vec3(x2, y2, z2)), layerPose, buffer, c1, c2, min, normalised, lc.color.alpha, lc.lineWidth, lc.cutFromCenter, lc.cutFromCorner, lc));
+					shape.forAllEdges((x1, y1, z1, x2, y2, z2) -> renderLine(new Line(new Vec3(x1, y1, z1), new Vec3(x2, y2, z2)), layerPose, buffer, c1, c2, min, normalised, lc.color.alpha, lc.lineWidth, lc.cutFromCenter, lc.cutFromCorner, lc.outerThicknessMult, lc.innerThicknessMult));
 				}
 			} finally {
 				Vertexer.endLayer();
@@ -588,7 +590,7 @@ public final class Renderer {
 		//?} else
 		//if (mc.player == null || mc.interactionManager == null) return null;
 		if (!getActiveInstance().enableModRendering || mc.gui.hud.isHidden() && !getActiveInstance().showWhenNoHud) {
-			scaleProg = lineProg = cutProg = 0;
+			scaleProg = lineProg = cutProg = multProg = 0;
 			Arrays.fill(sideFades, 0);
 			for (LineState state : lineStates) state.clearFades();
 			return null;
@@ -828,6 +830,7 @@ public final class Renderer {
 		scaleProg = LineState.progress(scaleProg, miss, cfg.scale, cfg.scaleSpeed, cfg.scaleOut, cfg.scaleOutSpeed, visible);
 		lineProg = LineState.progress(lineProg, miss, cfg.animateLineThickness, cfg.lineThicknessAnimationSpeed, cfg.lineThicknessOut, cfg.lineThicknessOutSpeed, visible);
 		cutProg = LineState.progress(cutProg, miss, cfg.animateLineCuts, cfg.lineCutSpeed, cfg.lineCutOut, cfg.lineCutOutSpeed, visible);
+		multProg = LineState.progress(multProg, miss, cfg.animateThicknessMults, cfg.thicknessMultSpeed, cfg.thicknessMultOut, cfg.thicknessMultOutSpeed, visible);
 		return visible;
 	}
 
