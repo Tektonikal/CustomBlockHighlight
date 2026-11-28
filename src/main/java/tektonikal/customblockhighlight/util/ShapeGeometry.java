@@ -74,15 +74,20 @@ public record ShapeGeometry(List<Line> lines, List<Quad> quads) {
 
 	public static ShapeGeometry ofQuads(List<Vec3[]> raw) {
 		List<Quad> quads = new ArrayList<>();
-		Set<Set<List<Long>>> seen = new HashSet<>();
+		Map<Set<List<Long>>, Quad> seen = new HashMap<>();
 		Map<Set<List<Long>>, List<int[]>> byEdge = new HashMap<>();
 		for (Vec3[] corners : raw) {
 			Set<List<Long>> key = new HashSet<>();
 			for (Vec3 corner : corners) key.add(key(corner));
-			if (!seen.add(key)) continue;
 			int dir = direction(corners);
-			if (dir < 0) continue;
-			Quad quad = new Quad(corners.clone(), dir);
+			if (seen.containsKey(key)) {
+				Quad kept = seen.get(key);
+				if (kept != null && dir >= 0 && dir != kept.dir) kept.doubleSided = true;
+				continue;
+			}
+			Quad quad = dir < 0 ? null : new Quad(corners.clone(), dir);
+			seen.put(key, quad);
+			if (quad == null) continue;
 			for (int e = 0; e < 4; e++) {
 				Set<List<Long>> edge = edgeKey(corners[e], corners[(e + 1) % 4]);
 				if (edge == null) continue;

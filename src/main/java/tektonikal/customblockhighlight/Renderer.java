@@ -194,6 +194,13 @@ public final class Renderer {
 		return d.getStepX() * (eye.x - x) + d.getStepY() * (eye.y - y) + d.getStepZ() * (eye.z - z) > 0;
 	}
 
+	private static boolean facesEye(Vec3[] c, Vector3f eye) {
+		double ax = c[2].x - c[0].x, ay = c[2].y - c[0].y, az = c[2].z - c[0].z;
+		double bx = c[3].x - c[1].x, by = c[3].y - c[1].y, bz = c[3].z - c[1].z;
+		double nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+		return nx * (eye.x - c[0].x) + ny * (eye.y - c[0].y) + nz * (eye.z - c[0].z) > 0;
+	}
+
 	//? if =1.8.9 {
 	/*private static Vector3f localEye(PoseStack.Pose pose) {
 		return pose.pose().invert(new Matrix4f()).transformPosition(Vertexer.eyeFromOrigin());
@@ -369,8 +376,7 @@ public final class Renderer {
 			for (Quad quad : list) {
 				int alpha = Math.round(fades[quad.dir] * quad.alphaMultiplier);
 				if (alpha < 1) continue;
-				Vec3 corner = quad.corners[0];
-				if (eye != null && facesEye(DIRECTIONS[quad.dir], corner.x, corner.y, corner.z, eye) != towardEye) continue;
+				if (eye != null && (quad.doubleSided || facesEye(quad.corners, eye)) != towardEye) continue;
 				Vertexer.vertexQuad(pose, buffer, cols, alpha, zeroMin, normaliser, quad.corners);
 			}
 		}
