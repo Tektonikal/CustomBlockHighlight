@@ -25,10 +25,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 //?} else {
-/*import net.minecraft.inventory.Inventory;
+/*import net.minecraft.client.render.world.BlockMiningProgress;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.profiler.Profiler;
 import net.minecraft.world.WorldSettings;
+import tektonikal.customblockhighlight.mixin.WorldRendererAccessor;
 *///?}
 //? if >1.8.9 && <1.21.2
 //import net.minecraft.util.profiling.ProfilerFiller;
@@ -141,6 +143,16 @@ public final class Renderer {
 	static Vec3[] lookedAtFace() {
 		return lookedAt == null ? null : Vertexer.face(easeBox, lookedAt.ordinal());
 	}
+
+	//? if =1.8.9 {
+	/*public static boolean isBeingMined() {
+		for (BlockMiningProgress progress : ((WorldRendererAccessor) mc.worldRenderer).cbh$getMiningProgress().values()) {
+			BlockPos pos = progress.getPos();
+			if (easeBox.intersects(new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1))) return true;
+		}
+		return false;
+	}
+	*///?}
 
 	private static float scaleProg = 0;
 	private static float lineProg = 0;

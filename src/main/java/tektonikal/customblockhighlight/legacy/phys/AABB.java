@@ -49,6 +49,10 @@ public class AABB {
 		return new AABB(x1, y1, z1, Math.max(x1, Math.min(maxX, other.maxX)), Math.max(y1, Math.min(maxY, other.maxY)), Math.max(z1, Math.min(maxZ, other.maxZ)));
 	}
 
+	public boolean intersects(AABB other) {
+		return minX < other.maxX && maxX > other.minX && minY < other.maxY && maxY > other.minY && minZ < other.maxZ && maxZ > other.minZ;
+	}
+
 	public AABB minmax(AABB other) {
 		return new AABB(Math.min(minX, other.minX), Math.min(minY, other.minY), Math.min(minZ, other.minZ), Math.max(maxX, other.maxX), Math.max(maxY, other.maxY), Math.max(maxZ, other.maxZ));
 	}
