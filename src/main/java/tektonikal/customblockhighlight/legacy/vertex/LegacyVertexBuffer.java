@@ -3,11 +3,14 @@ package tektonikal.customblockhighlight.legacy.vertex;
 //? if =1.8.9 {
 /*import net.minecraft.client.render.platform.GlStateManager;
 import net.minecraft.client.render.platform.MemoryTracker;
+import net.minecraft.util.math.BlockPos;
+import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
 import tektonikal.customblockhighlight.RenderBackend;
 import tektonikal.customblockhighlight.Renderer;
+import tektonikal.customblockhighlight.legacy.phys.Vec3;
 import tektonikal.customblockhighlight.util.BlendMode;
 import tektonikal.customblockhighlight.util.DepthTestMode;
 
@@ -21,6 +24,8 @@ import java.util.List;
 public final class LegacyVertexBuffer implements VertexConsumer {
 	private static final int STRIDE = 8;
 	private static final int X = 0, Y = 1, Z = 2, R = 3, G = 4, B = 5, A = 6, WIDTH = 7;
+	private static final float CRACK_FACTOR = -3F, CRACK_UNITS = -16F;
+	private static final float FACE_PROBE = 0.05F;
 	private static final float VIEW_SHRINK = 1F - 1F / 256F;
 
 	private static final int PACKED_STRIDE = 4;
@@ -38,7 +43,7 @@ public final class LegacyVertexBuffer implements VertexConsumer {
 	private ByteBuffer uploadBuffer;
 	private int vbo = -1;
 
-	private record Batch(boolean lines, DepthTestMode mode, BlendMode blend, Boolean back, int from, int to) {
+	private record Batch(boolean lines, DepthTestMode mode, BlendMode blend, Boolean back, boolean cracked, int from, int to) {
 	}
 
 	@Override
@@ -85,11 +90,41 @@ public final class LegacyVertexBuffer implements VertexConsumer {
 	}
 
 	public void endBatch(DepthTestMode mode, BlendMode blend) {
-		if (vertices > batchStart) batches.add(new Batch(lines, mode, blend, null, batchStart, vertices));
+		if (vertices > batchStart) batches.add(new Batch(lines, mode, blend, null, false, batchStart, vertices));
 	}
 
 	public void endFillSide(DepthTestMode mode, BlendMode blend, boolean back) {
-		if (vertices > batchStart) batches.add(new Batch(false, mode, blend, back, batchStart, vertices));
+		boolean overCracks = !back && mode == DepthTestMode.NORMAL && Renderer.isBeingMined();
+		int from = batchStart;
+		boolean cracked = false;
+		for (int quad = batchStart; quad < vertices; quad += 4) {
+			boolean next = overCracks && cracked(quad);
+			if (quad > from && next != cracked) {
+				batches.add(new Batch(false, mode, blend, back, cracked, from, quad));
+				from = quad;
+			}
+			cracked = next;
+		}
+		if (vertices > from) batches.add(new Batch(false, mode, blend, back, cracked, from, vertices));
+	}
+
+	private boolean cracked(int quad) {
+		Vector3f corner = corner(quad), opposite = corner(quad + 2);
+		Vector3f normal = corner(quad + 1).sub(corner).cross(new Vector3f(opposite).sub(corner));
+		if (normal.lengthSquared() < 1.0E-12F) return false;
+		normal.normalize(FACE_PROBE);
+		Vector3f center = corner.add(opposite).mul(0.5F);
+		Vec3 origin = Renderer.renderOrigin();
+		for (int i = 0; i < 4; i++) {
+			Vector3f outside = corner(quad + i).lerp(center, FACE_PROBE).add(normal);
+			if (Renderer.isBlockEmpty(new BlockPos(origin.x + outside.x, origin.y + outside.y, origin.z + outside.z))) return true;
+		}
+		return false;
+	}
+
+	private Vector3f corner(int vertex) {
+		int base = vertex * STRIDE;
+		return new Vector3f(data[base + X], data[base + Y], data[base + Z]);
 	}
 
 	public void drawFrame(double x, double y, double z, boolean world) {
@@ -129,9 +164,10 @@ public final class LegacyVertexBuffer implements VertexConsumer {
 					float bias = batch.back() ? -RenderBackend.FILL_BIAS : RenderBackend.FILL_BIAS;
 					// vanilla cracks write depth at -3, concealed front faces must beat them
 					if (!batch.back() && batch.mode() == DepthTestMode.HIDDEN_ONLY) bias = -4F;
+					float factor = batch.cracked() ? CRACK_FACTOR : bias, units = batch.cracked() ? CRACK_UNITS : bias;
 					GlStateManager.enableCull();
 					GlStateManager.enablePolygonOffset();
-					GlStateManager.polygonOffset(bias, bias);
+					GlStateManager.polygonOffset(factor, units);
 					if (count > 0) GL11.glDrawArrays(GL11.GL_QUADS, batch.from(), count);
 					GlStateManager.polygonOffset(0F, 0F);
 					GlStateManager.disablePolygonOffset();

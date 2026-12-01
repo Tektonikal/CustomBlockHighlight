@@ -17,6 +17,7 @@
     ,"InactivityFpsLimiterMixin"
     //? if =1.8.9 {
     /*,"LiquidBlockMixin"
+    ,"WorldRendererAccessor"
     ,"WorldRendererMixin"
     *///?}
     //? if >=26.2 {
