@@ -112,9 +112,14 @@ public final class LegacyVertexBuffer implements VertexConsumer {
 		Vector3f corner = corner(quad), opposite = corner(quad + 2);
 		Vector3f normal = corner(quad + 1).sub(corner).cross(new Vector3f(opposite).sub(corner));
 		if (normal.lengthSquared() < 1.0E-12F) return false;
-		Vector3f outside = corner.add(opposite).mul(0.5F).add(normal.normalize(FACE_PROBE));
+		normal.normalize(FACE_PROBE);
+		Vector3f center = corner.add(opposite).mul(0.5F);
 		Vec3 origin = Renderer.renderOrigin();
-		return Renderer.isBlockEmpty(new BlockPos(origin.x + outside.x, origin.y + outside.y, origin.z + outside.z));
+		for (int i = 0; i < 4; i++) {
+			Vector3f outside = corner(quad + i).lerp(center, FACE_PROBE).add(normal);
+			if (Renderer.isBlockEmpty(new BlockPos(origin.x + outside.x, origin.y + outside.y, origin.z + outside.z))) return true;
+		}
+		return false;
 	}
 
 	private Vector3f corner(int vertex) {

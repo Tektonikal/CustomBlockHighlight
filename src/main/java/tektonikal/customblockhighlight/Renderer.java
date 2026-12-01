@@ -148,9 +148,19 @@ public final class Renderer {
 	/*public static boolean isBeingMined() {
 		for (BlockMiningProgress progress : ((WorldRendererAccessor) mc.worldRenderer).cbh$getMiningProgress().values()) {
 			BlockPos pos = progress.getPos();
-			if (easeBox.intersects(new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1))) return true;
+			if (overlaps(pos)) return true;
+			Block block = mc.level.getBlockState(pos).getBlock();
+			if (!(block instanceof ChestBlock)) continue;
+			for (Direction dir : Direction.Plane.HORIZONTAL) {
+				BlockPos other = pos.relative(dir);
+				if (mc.level.getBlockState(other).getBlock() == block && overlaps(other)) return true;
+			}
 		}
 		return false;
+	}
+
+	private static boolean overlaps(BlockPos pos) {
+		return easeBox.intersects(new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1));
 	}
 	*///?}
 
