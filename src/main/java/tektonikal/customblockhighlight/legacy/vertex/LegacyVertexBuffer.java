@@ -127,8 +127,6 @@ public final class LegacyVertexBuffer implements VertexConsumer {
 				count -= count % 4;
 				if (batch.back() != null) {
 					float bias = batch.back() ? -RenderBackend.FILL_BIAS : RenderBackend.FILL_BIAS;
-					// vanilla cracks write depth at -3, concealed front faces must beat them
-					if (!batch.back() && batch.mode() == DepthTestMode.HIDDEN_ONLY) bias = -4F;
 					GlStateManager.enableCull();
 					GlStateManager.enablePolygonOffset();
 					GlStateManager.polygonOffset(bias, bias);
