@@ -222,7 +222,7 @@ public final class RenderBackend {
 	}
 
 	private static RenderPipeline evilPipeline(RenderPipeline.Snippet snippet, String path, DepthTestMode mode, boolean writeDepth, BlendFunction blend) {
-		return register(withDepth(builder(snippet, path, blend).withCull(false), mode, writeDepth, 0));
+		return register(withDepth(builder(snippet, path, blend).withCull(false), mode, writeDepth && mode == DepthTestMode.NORMAL, 0));
 	}
 
 	private static RenderPipeline.Builder builder(RenderPipeline.Snippet snippet, String path, BlendFunction blend) {
@@ -592,7 +592,7 @@ public final class RenderBackend {
 		if (cull) RenderSystem.enableCull();
 		else RenderSystem.disableCull();
 		applyDepth(mode);
-		RenderSystem.depthMask(lines);
+		RenderSystem.depthMask(lines && mode == DepthTestMode.NORMAL);
 		BufferUploader.drawWithShader(builtBuffer);
 		RenderSystem.depthMask(true);
 		RenderSystem.enableDepthTest();

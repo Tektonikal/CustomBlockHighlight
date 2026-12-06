@@ -116,7 +116,7 @@ public final class LegacyVertexBuffer implements VertexConsumer {
 		GL11.glEnableClientState(GL11.GL_COLOR_ARRAY);
 		for (Batch batch : batches) {
 			applyBlend(batch.blend());
-			GlStateManager.depthMask(batch.lines());
+			GlStateManager.depthMask(batch.lines() && batch.mode() == DepthTestMode.NORMAL);
 			applyDepth(batch.mode());
 			if (batch.lines()) {
 				pushViewShrink(batch.mode() == DepthTestMode.HIDDEN_ONLY ? VIEW_SHRINK * Renderer.HIDDEN_PULL : VIEW_SHRINK);
