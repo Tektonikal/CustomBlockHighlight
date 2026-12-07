@@ -13,22 +13,22 @@
         "ms": "%s ms"
       },
       "general": "General",
-      "global_toggle": "Enable Mod Rendering",
+      "global_toggle": "Enabled",
       "show_vanilla_outline": "Show Vanilla Outline",
       "main_outline_toggle_desc": "Turns all line layers on or off.",
       "non_primary_layer_toggle_desc": "Adds another line layer, drawn under the ones before it.",
       "snap_when_faded_out": "Snap When Faded Out",
       "snap_when_faded_out.description": "After the outline has faded out, it appears on the next target without moving.",
-      "unified_quads": "Join Lines Into Faces",
-      "unified_quads.description": "Collision and Model shape lines follow the fill's faces.",
+      "unified_quads": "Match Lines To Fill",
+      "unified_quads.description": "Hitbox and Exact Shape lines follow the edges of the fill.",
       // layout
       "title": "Custom Block Highlight",
       "outline": "Outline",
       "color": "Color",
       "misc": "Miscellaneous",
-      "subdiv": "Subdivision",
+      "subdiv": "Line Gaps And Thickness",
       "scaling": "Scaling",
-      "render_conditions": "Render Conditions",
+      "render_conditions": "When To Show",
       "secondary_layer": "Secondary Layer",
       "tertiary_layer": "Tertiary Layer",
       "fill": "Fill",
@@ -36,9 +36,9 @@
       "behaviour": "Behaviour",
       "rotation": "Rotations",
       "movement": "Movement",
-      "restyle_other_outlines": "Compatability Mode",
+      "restyle_other_outlines": "Compatibility Mode",
       "restyle_other_outlines.description": "Draws outlines from other mods with your settings.",
-      "easing": "Easing",
+      "easing": "Smooth Movement",
       "easing.description": "Moves the outline smoothly between targets.",
       "fade": "Fading Animations",
       "scale": "Scaling Animation",
@@ -69,12 +69,12 @@
         "description.5": "- Looked At: the side you are looking at",
       },
       "depthTest": {
-        ".": "Depth Test",
-        "description": "Draw the layer in front of everything, normally, or only the hidden parts. Layered lines can look weird in some cases."
+        ".": "Show Through Blocks",
+        "description": "Show this layer through blocks, or only the parts hidden behind blocks. Layered lines can look odd."
       },
       "blendMode": {
-        ".": "Blend Mode",
-        "description": "The thing from art software. Subtract, Lighten and Darken are not on every Minecraft version."
+        ".": "Color Mixing",
+        "description": "How the color mixes with what is behind it. Subtract, Lighten and Darken are not on every Minecraft version."
       },
       "expand_blocks": "Scale (Blocks)",
       "expand_percent": "Scale (Percent)",
@@ -83,15 +83,15 @@
       "cutFromCenter": "Cut From Center",
       "outer_thickness_multiplier": "Thickness At Corners",
       "inner_thickness_multiplier": "Thickness At Center",
-      "thickness_multiplier_desc": "Makes lines thicker or thinner at this end. Before Minecraft 1.21.11 this only changes screen-space outlines.",
-      "screen_space": "Screen-Space",
+      "thickness_multiplier_desc": "Makes lines thicker or thinner at this end. Before Minecraft 1.21.11 this only changes flat 2D outlines.",
+      "screen_space": "Flat 2D Outline",
       "screen_space_enabled": {
         ".": "Enabled",
         "description": ""
       },
       "screen_sides": {
         ".": "Mode",
-        "description": "Yeah.",
+        "description": "The shape of the flat outline.",
         "exact": "Exact",
         "triangle": "Triangle",
         "square": "Square",
@@ -121,14 +121,14 @@
       },
       "update_when_unfocused": {
         ".": "Move Without A Target",
-        "description": "Keeps moving the outline after looking away from a block. Turn off it it should stay in place instead."
+        "description": "Keeps moving the outline after looking away from a block. Turn this off if it should stay in place instead."
       },
       "crystal_helper": {
         ".": "Crystal Helper",
         "description": "Uses the colors below on obsidian or bedrock where an end crystal can't be placed.",
         "only_when_holding": {
           ".": "Only While Holding A Crystal",
-          "description": "Yeah."
+          "description": "Only uses these colors while you hold an end crystal."
         },
         "line_color": "Line Color",
         "fill_color": "Fill Color"
@@ -147,11 +147,11 @@
       "show_when_no_interaction.desc": "Also highlights blocks you can't break or use in adventure or spectator mode.",
       "only_source_blocks": "Only Source Blocks",
       "holding_appropriate_item": "Only With Usable Item",
-      "holding_appropriate_item_desc": "Only highlights fluids while you holding a boat, empty bucket, glass bottle, lily pad or frogspawn.",
+      "holding_appropriate_item_desc": "Only highlights fluids while you are holding a boat, empty bucket, glass bottle, lily pad or frogspawn.",
       "highlight_barriers": "Highlight Barriers",
       // only in the OneConfig menu
       "simple_mode": "Simple Mode",
-      "simple_mode.description": "Shows less settings for ease of use.",
+      "simple_mode.description": "Shows fewer settings to keep things simple.",
       "primary_layer": "Primary Layer",
       "animations": "Animations",
       "shape": "Shape"
@@ -169,11 +169,11 @@
     },
     "enum": {
       "shape_style": {
-        ".": "Shape Style",
-        "description": "Dictates how the outline shape will be computed.",
-        "classic": "Classic (Bounds)",
-        "collision": "Collision Shape",
-        "model": "Model Shape (Beta)"
+        ".": "Outline Shape",
+        "description": "Which shape the outline follows.",
+        "classic": "Box",
+        "collision": "Hitbox",
+        "model": "Exact Shape (Beta)"
       },
       "outline_fit": {
         "surrounding": "Surrounding",
@@ -196,9 +196,9 @@
         "darken": "Darken"
       },
       "depthTestMode": {
-        "normal":"Normal",
-        "alwaysPass":"Always Pass",
-        "hiddenOnly": "Only Concealed"
+        "normal":"No",
+        "alwaysPass":"Yes",
+        "hiddenOnly": "Only Hidden Parts"
       }
     }
   }
