@@ -42,7 +42,7 @@ repositories {
             content { includeGroup("pl.tomgirl") }
         }
     } else {
-        strictMaven("https://repo.polyfrost.org/releases", "Polyfrost Releases", "org.polyfrost.oneconfig", "org.polyfrost", "com.github.bawnorton.mixinsquared")
+        strictMaven("https://repo.polyfrost.org/releases", "Polyfrost Releases", "org.polyfrost.oneconfig", "org.polyfrost", "org.polyfrost.design", "com.github.bawnorton.mixinsquared")
     }
     strictMaven("https://repo.hypixel.net/repository/Hypixel/", "Hypixel", "net.hypixel")
     google()
@@ -89,6 +89,7 @@ dependencies {
         }
         compileOnly("org.polyfrost:polycompose-core:${property("deps.polycompose")}") { isTransitive = false }
         val oneconfigMc = if (sc.current.parsed >= "26.1" && sc.current.parsed < "26.2") "26.1" else sc.current.version
+        modCompileOnly("org.polyfrost.oneconfig:$oneconfigMc-fabric:$oneconfig") { isTransitive = false }
         modLocalRuntime("org.polyfrost.oneconfig:$oneconfigMc-fabric:$oneconfig") {
             exclude(group = "net.fabricmc.fabric-api")
             exclude(group = "net.fabricmc", module = "fabric-loader")

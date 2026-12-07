@@ -1,6 +1,8 @@
 package tektonikal.customblockhighlight.config;
 
 import net.minecraft.client.Minecraft;
+//? if =1.21.1 || >=1.21.11
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? if =1.8.9
 //import net.minecraft.client.gui.screen.Screen;
 import org.polyfrost.compose.render.PolyColor;
@@ -11,6 +13,9 @@ import org.polyfrost.oneconfig.api.config.v1.Properties;
 import org.polyfrost.oneconfig.api.config.v1.Property;
 import org.polyfrost.oneconfig.api.config.v1.Tree;
 import org.polyfrost.oneconfig.api.config.v1.Visualizer;
+//? if =1.8.9 || =1.21.1 || >=1.21.11
+import org.polyfrost.oneconfig.api.ui.v1.platform.ConfigPreview;
+import tektonikal.customblockhighlight.CustomBlockHighlight;
 import tektonikal.customblockhighlight.config.BlockHighlightConfig.ColorSetting;
 import tektonikal.customblockhighlight.config.BlockHighlightConfig.LineConfig;
 import tektonikal.customblockhighlight.config.BlockHighlightConfig.RainbowSettings;
@@ -86,6 +91,27 @@ public class CBHOneConfig extends Config {
 		*///?}
 	}
 
+	//? if =1.8.9 || =1.21.1 || >=1.21.11 {
+	//? if >1.8.9 {
+	private static void drawPreview(GuiGraphicsExtractor graphics, int width, int height, int mouseX, int mouseY, float tickDelta) {
+	//?} else
+	//private static void drawPreview(int width, int height, int mouseX, int mouseY, float tickDelta) {
+		if (!PresetsScreen.shouldRender(PresetsScreen.Preset.CURRENT_CONFIG)) return;
+		float cx = width / 2F, cy = height / 2F, half = Math.min(width, height) / 2F;
+		CustomBlockHighlight.xAngle = (float) Math.atan((cx - mouseX) / 40F);
+		CustomBlockHighlight.yAngle = (float) Math.atan((cy - mouseY) / 40F);
+		CustomBlockHighlight.xAngleTweener.update();
+		CustomBlockHighlight.yAngleTweener.update();
+		float xAngle = CustomBlockHighlight.xAngleTweener.getF(), yAngle = CustomBlockHighlight.yAngleTweener.getF();
+		//? if >=1.21.11 {
+		PresetsScreen.addPreview(graphics, PresetsScreen.Preset.CURRENT_CONFIG, new PresetsScreen.PreviewSlot(cx, cy, half, half), xAngle, yAngle);
+		//?} elif =1.21.1 {
+		/*PresetsScreen.renderLegacyPreviewCube(graphics, PresetsScreen.Preset.CURRENT_CONFIG, cx, cy, half, xAngle, yAngle);
+		*///?} else
+		//PresetsScreen.renderLegacyPreviewCube(PresetsScreen.Preset.CURRENT_CONFIG, cx, cy, half, xAngle, yAngle);
+	}
+	//?}
+
 	private static void setClipboard(String text) {
 		//? if >1.8.9 {
 		Minecraft.getInstance().keyboardHandler.setClipboard(text);
@@ -112,6 +138,12 @@ public class CBHOneConfig extends Config {
 		tree.addMetadata("aliases", new ArrayList<>(Arrays.asList("cbh", "block outline", "block highlight", "block overlay", "selection box")));
 		//? if =1.8.9
 		//tree.addMetadata("open_original_screen", (Runnable) CBHOneConfig::openPresets);
+		//? if =1.8.9 || =1.21.1 || >=1.21.11 {
+		tree.addMetadata("preview", (ConfigPreview) CBHOneConfig::drawPreview);
+		tree.addMetadata("previewWidth", 200);
+		tree.addMetadata("previewHeight", 200);
+		tree.addMetadata("previewGlow", 2);
+		//?}
 		buildOptions();
 		return tree;
 	}
