@@ -136,7 +136,7 @@ public record Target(HitResult hit, BlockPos pos, BlockState state, Direction co
 	private static AABB keyEntitySize;
 
 	static Target current() {
-		HitResult hit = getHitResult();
+		HitResult hit = MeshSync.filter(getHitResult());
 		if (hit == null) return null;
 		if (hit instanceof BlockHitResult block) {
 			BlockPos pos = block.getBlockPos();
@@ -155,7 +155,7 @@ public record Target(HitResult hit, BlockPos pos, BlockState state, Direction co
 			VoxelShape neighbor = null;
 			BlockState neighborState = null;
 			if (getActiveInstance().connectedBlocks && !isFluid) {
-				connected = joinConnected(pos);
+				connected = MeshSync.connected(pos, joinConnected(pos));
 				if (connected != null) {
 					neighborState = mc.level.getBlockState(pos.relative(connected));
 					//? if >1.8.9 {

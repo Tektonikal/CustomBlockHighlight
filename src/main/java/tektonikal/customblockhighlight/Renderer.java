@@ -374,14 +374,14 @@ public final class Renderer {
 	}
 
 	private static List<Line> syncLines(List<Line> current, List<Line> targets, Vec3 center, List<Line> leaving, ShapeSync.UnifiedEdges edges) {
-		if (!getActiveInstance().doEasing) {
+		if (MeshSync.exact() || !getActiveInstance().doEasing) {
 			return targets;
 		}
 		return ShapeSync.syncLines(current, targets, center, leaving, edges, snapping, easeFactor(getActiveInstance().easeSpeed));
 	}
 
 	private static List<Quad> syncQuads(List<Quad> current, List<Quad> targets, Vec3 center, List<Quad> leaving, ShapeSync.UnifiedEdges edges) {
-		if (!getActiveInstance().doEasing) {
+		if (MeshSync.exact() || !getActiveInstance().doEasing) {
 			return targets;
 		}
 		return ShapeSync.syncQuads(current, targets, center, leaving, edges, snapping, easeFactor(getActiveInstance().easeSpeed));
@@ -622,20 +622,24 @@ public final class Renderer {
 			for (LineState state : lineStates) state.clearFades();
 			return null;
 		}
-		get().push("target");
-		Target target = Target.current();
-		get().pop();
-		get().push("update");
-		boolean visible = false;
-		if (target != null) {
-			boolean ignored = !mayHighlight(target) || target.ignored();
-			boolean wasVisible = isAnythingVisible();
-			if (!ignored) easeBoxAndEdges(target, wasVisible);
-			else updateLinesCommon();
-			visible = updateProgresses(target, ignored, wasVisible);
+		try {
+			get().push("target");
+			Target target = Target.current();
+			get().pop();
+			get().push("update");
+			boolean visible = false;
+			if (target != null) {
+				boolean ignored = !mayHighlight(target) || target.ignored();
+				boolean wasVisible = isAnythingVisible();
+				if (!ignored) easeBoxAndEdges(target, wasVisible);
+				else updateLinesCommon();
+				visible = updateProgresses(target, ignored, wasVisible);
+			}
+			get().pop();
+			return visible ? target.hit() : null;
+		} finally {
+			MeshSync.finish();
 		}
-		get().pop();
-		return visible ? target.hit() : null;
 	}
 
 	private static boolean mayHighlight(Target target) {
@@ -703,7 +707,7 @@ public final class Renderer {
 		}
 		easedEntity = entity;
 		easedEntityBox = targetBox;
-		snapping = cfg.doEasing && cfg.snapWhenFadedOut && evilHitResult.getType() != HitResult.Type.MISS && !visible;
+		snapping = MeshSync.exact() || (cfg.doEasing && cfg.snapWhenFadedOut && evilHitResult.getType() != HitResult.Type.MISS && !visible);
 		if (snapping) {
 			easeBox = targetBox;
 			for (ShapeLayer layer : List.of(collisionShape, modelShape)) {
@@ -711,7 +715,7 @@ public final class Renderer {
 				layer.leavingQuads.clear();
 			}
 		}
-		if (cfg.doEasing) {
+		if (!MeshSync.exact() && cfg.doEasing) {
 			easeBox = lerpBox(easeBox, targetBox, easeFactor(cfg.easeSpeed));
 		} else {
 			easeBox = targetBox;
