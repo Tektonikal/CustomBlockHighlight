@@ -19,6 +19,9 @@
     /*,"LiquidBlockMixin"
     ,"WorldRendererAccessor"
     ,"WorldRendererMixin"
+    ,"ArgentumSectionMixin"
+    ,"ArgentumMeshTaskMixin"
+    ,"ArgentumMeshUploadMixin"
     *///?}
     //? if >=26.2 {
     ,"ShapeOutlineFeatureRendererMixin"

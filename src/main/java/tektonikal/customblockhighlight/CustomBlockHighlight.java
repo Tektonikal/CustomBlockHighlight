@@ -87,6 +87,7 @@ public class CustomBlockHighlight implements ModInitializer {
 	}
 
 	public static double easeFactor(float speed) {
+		if (MeshSync.exact()) return 1;
 		return 1 - Math.exp(-((double) frameTimeNs / 1000000000) * speed);
 	}
 
