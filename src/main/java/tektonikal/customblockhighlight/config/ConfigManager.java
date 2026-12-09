@@ -17,6 +17,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class ConfigManager {
 	private ConfigManager() {
@@ -102,7 +104,7 @@ public final class ConfigManager {
 		*///?}
 	}
 
-	private static BlockHighlightConfig fromJson(JsonObject json) {
+	static BlockHighlightConfig fromJson(JsonObject json) {
 		if (json == null) return null;
 		BlockHighlightConfig config = GSON.fromJson(json, BlockHighlightConfig.class);
 		if (!json.has("crystalHelperOnlyWhenHolding")) config.crystalHelperOnlyWhenHolding = false;
@@ -112,7 +114,19 @@ public final class ConfigManager {
 		if (!json.has("scaleOut")) config.scaleOut = config.scale;
 		if (!json.has("lineThicknessOut")) config.lineThicknessOut = config.animateLineThickness;
 		if (!json.has("lineCutOut")) config.lineCutOut = config.animateLineCuts;
+		if (!json.has("layers")) migrateFixedLayers(json, config);
 		return config.fixNulls();
+	}
+
+	private static void migrateFixedLayers(JsonObject json, BlockHighlightConfig config) {
+		List<BlockHighlightConfig.LineConfig> layers = new ArrayList<>();
+		for (String key : new String[]{"primary", "secondary", "tertiary"}) {
+			if (json.get(key) instanceof JsonObject layer) layers.add(GSON.fromJson(layer, BlockHighlightConfig.LineConfig.class));
+		}
+		if (layers.isEmpty()) return;
+		config.outlineEnabled = layers.getFirst().enabled;
+		layers.getFirst().enabled = true;
+		config.layers = layers;
 	}
 
 	public static BlockHighlightConfig readBuiltInPreset(String name) {

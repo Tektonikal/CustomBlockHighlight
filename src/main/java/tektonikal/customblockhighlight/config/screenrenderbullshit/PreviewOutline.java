@@ -72,8 +72,8 @@ public final class PreviewOutline {
 		layers.end(cfg.fillDepthTest, false, cfg.fillBlend, 1F);
 		stack.popPose();
 
-		for (int layer = 2; layer >= 0 && cfg.primary.enabled; layer--) {
-			LineConfig lc = cfg.getLineConfig(layer);
+		for (int layer = cfg.layers.size() - 1; layer >= 0 && cfg.outlineEnabled; layer--) {
+			LineConfig lc = cfg.layers.get(layer);
 			if (!lc.enabled) continue;
 			float[] alphas = new float[6];
 			Arrays.fill(alphas, lc.color.alpha);

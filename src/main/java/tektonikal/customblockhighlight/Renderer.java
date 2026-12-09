@@ -176,7 +176,12 @@ public final class Renderer {
 
 	public static final float HIDDEN_PULL = 1F - 1F / 64F;
 
-	private static final List<LineState> lineStates = List.of(new LineState(), new LineState(), new LineState());
+	private static final List<LineState> lineStates = new ArrayList<>();
+
+	private static LineState lineState(int layer) {
+		while (lineStates.size() <= layer) lineStates.add(new LineState());
+		return lineStates.get(layer);
+	}
 
 	//? if =1.8.9 {
 	/*
@@ -235,7 +240,7 @@ public final class Renderer {
 		//? if >1.8.9
 		if (cfg.lineDepthTest == DepthTestMode.HIDDEN_ONLY) stack.last().pose().scaleLocal(HIDDEN_PULL);
 		AABB zeroed = moveToZero(easeBox);
-		LineState state = lineStates.get(layer);
+		LineState state = lineState(layer);
 		float[] cuts = LineState.animatedCuts(state.cutFromCenter, state.cutFromCorner, cutProg);
 		float center = cuts[0], corner = cuts[1];
 		// the multipliers grow out of an even line (1)
@@ -509,7 +514,7 @@ public final class Renderer {
 
 	public static boolean restylesShapeOutlines() {
 		BlockHighlightConfig cfg = getActiveInstance();
-		return cfg.enableModRendering && cfg.restyleOtherOutlines && cfg.primary.enabled && !cfg.drawVanillaOutline;
+		return cfg.enableModRendering && cfg.restyleOtherOutlines && cfg.outlineEnabled && !cfg.drawVanillaOutline;
 	}
 
 	public static void drawShapeOutline(PoseStack.Pose pose, VoxelShape shape, Function<RenderType, VertexConsumer> sink) {
@@ -560,8 +565,8 @@ public final class Renderer {
 		Vec3 center = bounds.getCenter();
 		double normalised = min.distanceTo(bounds.getMaxPosition());
 		Direction looked = lookedAt;
-		for (int layer = 2; layer >= 0; layer--) {
-			LineConfig lc = cfg.getLineConfig(layer);
+		for (int layer = cfg.layers.size() - 1; layer >= 0; layer--) {
+			LineConfig lc = cfg.layers.get(layer);
 			if (!lc.enabled) continue;
 			PoseStack.Pose layerPose = pose.copy();
 			layerPose.translate((float) center.x, (float) center.y, (float) center.z);
@@ -666,17 +671,17 @@ public final class Renderer {
 		if (cfg.fillEnabled) {
 			for (float f : sideFades) if (Math.round(f) >= 1) return true;
 		}
-		for (int i = 0; i < lineStates.size(); i++) {
-			LineConfig lc = cfg.getLineConfig(i);
+		for (int i = 0; i < cfg.layers.size(); i++) {
+			LineConfig lc = cfg.layers.get(i);
 			if (!isLayerDrawn(cfg, lc)) continue;
-			LineState state = lineStates.get(i);
+			LineState state = lineState(i);
 			for (float f : state.lineFades) if (Math.round(f) >= 1) return true;
 		}
 		return false;
 	}
 
 	static boolean isLayerDrawn(BlockHighlightConfig cfg, LineConfig lc) {
-		return cfg.primary.enabled && lc.enabled;
+		return cfg.outlineEnabled && lc.enabled;
 	}
 
 	private static Object easedEntity;
@@ -713,7 +718,7 @@ public final class Renderer {
 		}
 		boolean collisionLines = false, modelLines = false;
 		boolean collisionFaces = cfg.fillEnabled && cfg.fillShape == ShapeStyle.COLLISION_SHAPE, modelFaces = cfg.fillEnabled && cfg.fillShape == ShapeStyle.MODEL_SHAPE;
-		for (LineConfig lc : cfg.lineConfigs()) {
+		for (LineConfig lc : cfg.layers) {
 			if (!isLayerDrawn(cfg, lc)) continue;
 			boolean faces = unified(cfg) || lc.screenOutline.enabled;
 			if (lc.shapeStyle == ShapeStyle.COLLISION_SHAPE) {
@@ -750,7 +755,7 @@ public final class Renderer {
 			drawFill(stack, isCrystalObstructed);
 			get().pop();
 		}
-		if (getActiveInstance().primary.enabled) {
+		if (getActiveInstance().outlineEnabled) {
 			get().push("outlines");
 			drawOutlines(stack, isCrystalObstructed);
 			get().pop();
@@ -781,8 +786,9 @@ public final class Renderer {
 		//? if >1.8.9 && <1.21.11
 		//float prevWidth = 0;
 		VertexConsumer buffer = null;
-		for (int layer = 2; layer >= 0; layer--) {
-			LineConfig lineConfig = getActiveInstance().getLineConfig(layer);
+		List<LineConfig> layers = getActiveInstance().layers;
+		for (int layer = layers.size() - 1; layer >= 0; layer--) {
+			LineConfig lineConfig = layers.get(layer);
 			if (!lineConfig.enabled) continue;
 			if (lineConfig.screenOutline.enabled) {
 				if (prevMode != null) {
@@ -831,7 +837,7 @@ public final class Renderer {
 		HitResult evilHitResult = target.hit();
 		BlockHighlightConfig cfg = getActiveInstance();
 		double cutEase = cfg.animateLineCuts && wasVisible ? easeFactor(cfg.lineCutSpeed) : 1;
-		for (int i = 0; i < lineStates.size(); i++) lineStates.get(i).easeCuts(cfg.getLineConfig(i).cutFromCenter, cfg.getLineConfig(i).cutFromCorner, cutEase);
+		for (int i = 0; i < cfg.layers.size(); i++) lineState(i).easeCuts(cfg.layers.get(i).cutFromCenter, cfg.layers.get(i).cutFromCorner, cutEase);
 		boolean miss = evilHitResult.getType() == HitResult.Type.MISS;
 		if (ignored) {
 			miss = true;
@@ -859,9 +865,9 @@ public final class Renderer {
 	private static void updateFades(Target target) {
 		BlockHighlightConfig cfg = getActiveInstance();
 		concealed = -1;
-		for (int i = 0; i < lineStates.size(); i++) {
-			LineConfig lc = cfg.getLineConfig(i);
-			LineState lineState = lineStates.get(i);
+		for (int i = 0; i < cfg.layers.size(); i++) {
+			LineConfig lc = cfg.layers.get(i);
+			LineState lineState = lineState(i);
 			if (!isLayerDrawn(cfg, lc)) {
 				lineState.clearFades();
 				continue;
@@ -909,9 +915,9 @@ public final class Renderer {
 		if (cfg.fillEnabled) {
 			for (int d = 0; d < sideFades.length; d++) sideFades[d] = fadeOut(sideFades[d]);
 		} else Arrays.fill(sideFades, 0);
-		for (int i = 0; i < lineStates.size(); i++) {
-			LineConfig lc = cfg.getLineConfig(i);
-			LineState lineState = lineStates.get(i);
+		for (int i = 0; i < cfg.layers.size(); i++) {
+			LineConfig lc = cfg.layers.get(i);
+			LineState lineState = lineState(i);
 			if (!isLayerDrawn(cfg, lc)) {
 				lineState.clearFades();
 				continue;

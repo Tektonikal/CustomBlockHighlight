@@ -336,7 +336,7 @@ public final class RenderBackend {
 	}
 
 	//lie to the feature renderer so everything looks right
-	private static final RenderType[] outlineRenderTypes = new RenderType[BLENDED_PIPELINES.length * 3];
+	private static final RenderType[] outlineRenderTypes = new RenderType[BLENDED_PIPELINES.length * MAX_LAYERS];
 
 	static RenderType outlineRenderType(DepthTestMode mode, boolean lines, BlendMode blend, int layer) {
 		int index = layer * BLENDED_PIPELINES.length + pipelineIndex(mode, lines, blend);
@@ -390,7 +390,7 @@ public final class RenderBackend {
 		if (!drewLastFrame && (hit == null || hit.getType() == HitResult.Type.MISS)) return;
 		var cfg = getActiveInstance();
 		boolean testsDepth = cfg.fillEnabled && cfg.fillDepthTest != DepthTestMode.ALWAYS_PASS;
-		for (LineConfig lc : cfg.lineConfigs()) testsDepth |= Renderer.isLayerDrawn(cfg, lc) && lc.lineDepthTest != DepthTestMode.ALWAYS_PASS;
+		for (LineConfig lc : cfg.layers) testsDepth |= Renderer.isLayerDrawn(cfg, lc) && lc.lineDepthTest != DepthTestMode.ALWAYS_PASS;
 		if (!testsDepth) return;
 		RenderTarget main = mc.gameRenderer.mainRenderTarget();
 		if (main.getDepthTexture() == null) return;

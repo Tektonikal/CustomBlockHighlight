@@ -12,6 +12,8 @@ import org.polyfrost.oneconfig.api.config.v1.Node;
 import org.polyfrost.oneconfig.api.config.v1.Properties;
 import org.polyfrost.oneconfig.api.config.v1.Property;
 import org.polyfrost.oneconfig.api.config.v1.Tree;
+//? if =1.8.9 || =1.21.1 || >=1.21.11
+import org.polyfrost.oneconfig.api.config.v1.TreeList;
 import org.polyfrost.oneconfig.api.config.v1.Visualizer;
 //? if =1.8.9 || =1.21.1 || >=1.21.11
 import org.polyfrost.oneconfig.api.ui.v1.platform.ConfigPreview;
@@ -51,6 +53,9 @@ public class CBHOneConfig extends Config {
 	private String category;
 	private String subcategory;
 	private Node last;
+	private BooleanSupplier exists = () -> true;
+	//? if =1.8.9 || =1.21.1 || >=1.21.11
+	private TreeList<?> layers;
 
 	private CBHOneConfig() {
 		super("custom-block-highlight.json", "assets/customblockhighlight/icon.png", "Custom Block Highlight", Category.VISUALS);
@@ -80,6 +85,9 @@ public class CBHOneConfig extends Config {
 	public static void refresh() {
 		if (instance == null || instance.properties == null) return;
 		for (Property<?> property : instance.properties) property.revaluateDisplay();
+		//? if =1.8.9 || =1.21.1 || >=1.21.11 {
+		if (instance.layers != null) for (Tree page : instance.layers.trees()) page.onAllProps((id, property) -> property.revaluateDisplay());
+		//?}
 	}
 
 	public static void openPresets() {
@@ -153,7 +161,7 @@ public class CBHOneConfig extends Config {
 
 		group("cbh.config.outline", "cbh.config.general");
 		toggle("globalModToggle", "cbh.config.global_toggle", null, c -> c.enableModRendering, (c, v) -> c.enableModRendering = v, () -> true)
-				.addMetadata("masterToggle", true);
+			.addMetadata("masterToggle", true);
 		aliases("toggle", "disable", "on", "off");
 		simple();
 		toggle("vanillaOutline", "cbh.config.show_vanilla_outline", null, c -> c.drawVanillaOutline, (c, v) -> c.drawVanillaOutline = v, () -> true);
@@ -161,11 +169,35 @@ public class CBHOneConfig extends Config {
 		toggle("simpleMode", "cbh.config.simple_mode", "cbh.config.simple_mode.description", c -> c.simpleMode, (c, v) -> c.simpleMode = v, () -> true);
 		aliases("basic", "advanced", "beginner");
 		simple();
-		lineLayer("", "cbh.config.primary_layer", c -> c.primary, "cbh.config.main_outline_toggle_desc", global, BlockHighlightConfig.PRIMARY_LINE_WIDTH, BlockHighlightConfig.PRIMARY_CUT);
+		toggle("outlineEnabled", "cbh.config.layers", "cbh.config.main_outline_toggle_desc", c -> c.outlineEnabled, (c, v) -> c.outlineEnabled = v, global);
+		simple();
+		BooleanSupplier outline = () -> global.getAsBoolean() && getActiveInstance().outlineEnabled;
+		//? if =1.8.9 || =1.21.1 || >=1.21.11 {
+		layerList(outline);
+		//?} else {
+		/*button("addLayer", "cbh.config.add_layer", null, "cbh.config.add", () -> {
+			List<LineConfig> layers = getActiveInstance().layers;
+			if (layers.size() < BlockHighlightConfig.MAX_LAYERS) layers.add(BlockHighlightConfig.newLayer());
+			layersChanged();
+		});
+		simple();
+		button("removeLayer", "cbh.config.remove_layer", null, "cbh.config.remove", () -> {
+			List<LineConfig> layers = getActiveInstance().layers;
+			if (!layers.isEmpty()) layers.removeLast();
+			layersChanged();
+		});
+		simple();
 
-		BooleanSupplier outline = () -> global.getAsBoolean() && getActiveInstance().primary.enabled;
-		lineLayer("s", "cbh.config.secondary_layer", c -> c.secondary, "cbh.config.non_primary_layer_toggle_desc", outline, BlockHighlightConfig.LAYER_LINE_WIDTH, BlockHighlightConfig.LAYER_CUT);
-		lineLayer("t", "cbh.config.tertiary_layer", c -> c.tertiary, "cbh.config.non_primary_layer_toggle_desc", outline, BlockHighlightConfig.LAYER_LINE_WIDTH, BlockHighlightConfig.LAYER_CUT);
+		// evil workaround for versions without tree lists. i oughta drop these soon
+		for (int i = 0; i < BlockHighlightConfig.MAX_LAYERS; i++) {
+			int index = i;
+			// hardcoded title :yum:
+			group("cbh.config.outline", "Layer " + (i + 1));
+			exists = () -> index < getActiveInstance().layers.size();
+			lineLayer("layer" + (i + 1), c -> layer(c, index), outline);
+			exists = () -> true;
+		}
+		*///?}
 
 		group("cbh.config.fill", "cbh.config.fill");
 		toggle("fillEnabled", "cbh.config.enabled", null, c -> c.fillEnabled, (c, v) -> c.fillEnabled = v, global);
@@ -291,9 +323,61 @@ public class CBHOneConfig extends Config {
 		properties.forEach(Property::revaluateDisplay);
 	}
 
-	private void lineLayer(String prefix, String layerName, Function<BlockHighlightConfig, LineConfig> layer, String toggleDescription, BooleanSupplier parent, BlockHighlightConfig.Range widthRange, BlockHighlightConfig.Range cutRange) {
-		group("cbh.config.outline", layerName);
-		toggle(prefix + "outlineEnabled", "cbh.config.enabled", toggleDescription, c -> layer.apply(c).enabled, (c, v) -> layer.apply(c).enabled = v, parent);
+	private static final LineConfig NEW_LAYER = BlockHighlightConfig.newLayer();
+
+	//? if =1.8.9 || =1.21.1 || >=1.21.11 {
+	private void layerList(BooleanSupplier outline) {
+		Property<List<LineConfig>> list = TreeList.property("layerList", "cbh.config.layers", "cbh.config.layers.description",
+			() -> getActiveInstance().layers, value -> {
+				getActiveInstance().layers = new ArrayList<>(value);
+				refresh();
+			},
+			BlockHighlightConfig::newLayer, (layer, index) -> layerPage(layer, outline), () -> new BlockHighlightConfig().layers);
+		list.addMetadata("max", BlockHighlightConfig.MAX_LAYERS);
+		list.addMetadata(TreeList.ENTRY_TITLE, "cbh.config.layer");
+		list.addMetadata(TreeList.ENTRY_TOGGLE, "Enabled");
+		list.addMetadata("addTextKey", "cbh.config.add_layer");
+		add(list, outline);
+		simple();
+		layers = TreeList.of(list);
+	}
+
+	private Tree layerPage(LineConfig layer, BooleanSupplier outline) {
+		Tree page = Tree.tree(), mainTree = tree, mainTarget = target;
+		String mainCategory = category, mainSubcategory = subcategory;
+		Node mainLast = last;
+		List<Property<?>> mainProperties = properties;
+		tree = target = page;
+		category = subcategory = null;
+		properties = new ArrayList<>();
+		try {
+			lineLayer("", c -> c == DEFAULTS ? NEW_LAYER : layer, outline);
+			properties.forEach(Property::revaluateDisplay);
+		} finally {
+			tree = mainTree;
+			target = mainTarget;
+			category = mainCategory;
+			subcategory = mainSubcategory;
+			last = mainLast;
+			properties = mainProperties;
+		}
+		return page;
+	}
+	//?} else {
+	/*
+	private static LineConfig layer(BlockHighlightConfig c, int i) {
+		return i < c.layers.size() ? c.layers.get(i) : NEW_LAYER;
+	}
+
+	private static void layersChanged() {
+		refresh();
+		ConfigManager.save();
+	}
+	*///?}
+
+	private void lineLayer(String prefix, Function<BlockHighlightConfig, LineConfig> layer, BooleanSupplier parent) {
+		BlockHighlightConfig.Range widthRange = BlockHighlightConfig.LINE_WIDTH, cutRange = BlockHighlightConfig.LINE_CUT;
+		toggle(prefix + "Enabled", "cbh.config.enabled", "cbh.config.layer_toggle_desc", c -> layer.apply(c).enabled, (c, v) -> layer.apply(c).enabled = v, parent);
 		simple();
 		BooleanSupplier enabled = () -> parent.getAsBoolean() && layer.apply(getActiveInstance()).enabled;
 
@@ -358,11 +442,11 @@ public class CBHOneConfig extends Config {
 		BooleanSupplier rainbow = () -> setting.apply(getActiveInstance()).rainbowSettings.enabled;
 		color(prefix + "Col", "cbh.config.color", setting, minAlpha, enabled);
 		simple();
-		intSlider(prefix + "RainbowDelay", "cbh.config.delay", "cbh.config.delay.description", c ->setting.apply(c).rainbowSettings.delay, (c, v) -> setting.apply(c).rainbowSettings.delay = v, (int) BlockHighlightConfig.RAINBOW_DELAY.min(), (int) BlockHighlightConfig.RAINBOW_DELAY.max(), enabled);
+		intSlider(prefix + "RainbowDelay", "cbh.config.delay", "cbh.config.delay.description", c -> setting.apply(c).rainbowSettings.delay, (c, v) -> setting.apply(c).rainbowSettings.delay = v, (int) BlockHighlightConfig.RAINBOW_DELAY.min(), (int) BlockHighlightConfig.RAINBOW_DELAY.max(), enabled);
 		child(rainbow);
-		slider(prefix + "Saturation","cbh.config.saturation", null, c -> setting.apply(c).rainbowSettings.saturation, (c, v) -> setting.apply(c).rainbowSettings.saturation = v, BlockHighlightConfig.UNIT, enabled);
+		slider(prefix + "Saturation", "cbh.config.saturation", null, c -> setting.apply(c).rainbowSettings.saturation, (c, v) -> setting.apply(c).rainbowSettings.saturation = v, BlockHighlightConfig.UNIT, enabled);
 		child(rainbow);
-		slider(prefix + "Brightness","cbh.config.brightness", null, c -> setting.apply(c).rainbowSettings.brightness, (c, v) -> setting.apply(c).rainbowSettings.brightness = v, BlockHighlightConfig.UNIT, enabled);
+		slider(prefix + "Brightness", "cbh.config.brightness", null, c -> setting.apply(c).rainbowSettings.brightness, (c, v) -> setting.apply(c).rainbowSettings.brightness = v, BlockHighlightConfig.UNIT, enabled);
 		child(rainbow);
 	}
 
@@ -373,7 +457,7 @@ public class CBHOneConfig extends Config {
 		RainbowSettings rainbow = setting.rainbowSettings;
 		int alpha = setting.alpha << 24;
 		return new PolyColor(alpha | (setting.col1.getRGB() & 0xFFFFFF), rainbow.enabled, rainbow.speed / CHROMA_SPEED_SCALE)
-				.withGradient(setting.isGradient(), alpha | (setting.col2.getRGB() & 0xFFFFFF));
+			.withGradient(setting.isGradient(), alpha | (setting.col2.getRGB() & 0xFFFFFF));
 	}
 
 	static void fromPolyColor(ColorSetting setting, PolyColor value, int minAlpha) {
@@ -394,10 +478,14 @@ public class CBHOneConfig extends Config {
 		endAccordion();
 	}
 
+	private void placeInGroup(Node node) {
+		if (category != null) node.addMetadata("category", category);
+		if (subcategory != null) node.addMetadata("subcategory", subcategory);
+	}
+
 	private void beginAccordion(String id, String title) {
 		Tree accordion = new Tree(id, title, null, null);
-		accordion.addMetadata("category", category);
-		accordion.addMetadata("subcategory", subcategory);
+		placeInGroup(accordion);
 		accordion.addMetadata("collapsed", false);
 		tree.put(accordion);
 		target = accordion;
@@ -474,10 +562,10 @@ public class CBHOneConfig extends Config {
 		property.addMetadata("visualizer", Visualizer.ButtonVisualizer.class);
 		property.addMetadata("text", text);
 		property.addMetadata("runnable", action);
-		property.addMetadata("category", category);
-		property.addMetadata("subcategory", subcategory);
+		placeInGroup(property);
 		Tree parent = target;
-		property.addDisplayCondition(() -> hiddenBySimpleMode(property, parent) ? Property.Display.HIDDEN : Property.Display.SHOWN);
+		BooleanSupplier exists = this.exists;
+		property.addDisplayCondition(() -> !exists.getAsBoolean() || hiddenBySimpleMode(property, parent) ? Property.Display.HIDDEN : Property.Display.SHOWN);
 		properties.add(property);
 		target.put(property);
 		last = property;
@@ -485,25 +573,29 @@ public class CBHOneConfig extends Config {
 
 	private <T> Property<T> property(String id, String title, String description, Function<BlockHighlightConfig, T> getter, BiConsumer<BlockHighlightConfig, T> setter, Class<T> type, BooleanSupplier enabled) {
 		Property<T> property = Properties.functional(
-				() -> getter.apply(getActiveInstance()),
-				value -> {
-					if (value == null) return;
-					setter.accept(getActiveInstance(), value);
-					refresh();
-				},
-				id, title, description, type
+			() -> getter.apply(getActiveInstance()),
+			value -> {
+				if (value == null) return;
+				setter.accept(getActiveInstance(), value);
+				refresh();
+			},
+			id, title, description, type
 		);
 		property.addMetadata("default", getter.apply(DEFAULTS));
-		property.addMetadata("category", category);
-		property.addMetadata("subcategory", subcategory);
+		add(property, enabled);
+		return property;
+	}
+
+	private void add(Property<?> property, BooleanSupplier enabled) {
+		placeInGroup(property);
 		Tree parent = target;
+		BooleanSupplier exists = this.exists;
 		property.addDisplayCondition(() -> {
-			if (hiddenBySimpleMode(property, parent)) return Property.Display.HIDDEN;
+			if (!exists.getAsBoolean() || hiddenBySimpleMode(property, parent)) return Property.Display.HIDDEN;
 			return enabled.getAsBoolean() ? Property.Display.SHOWN : Property.Display.DISABLED;
 		});
 		properties.add(property);
 		target.put(property);
 		last = property;
-		return property;
 	}
 }

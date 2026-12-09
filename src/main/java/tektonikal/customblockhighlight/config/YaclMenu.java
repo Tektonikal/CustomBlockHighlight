@@ -3,8 +3,15 @@ package tektonikal.customblockhighlight.config;
 //? if >1.8.9 {
 import dev.isxander.yacl3.api.*;
 import dev.isxander.yacl3.api.controller.*;
+import dev.isxander.yacl3.api.utils.Dimension;
+import dev.isxander.yacl3.gui.AbstractWidget;
+import dev.isxander.yacl3.gui.YACLScreen;
+import dev.isxander.yacl3.gui.controllers.ControllerWidget;
+import dev.isxander.yacl3.impl.ListOptionEntryImpl;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+//? if >=1.21.9
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
@@ -201,12 +208,11 @@ public final class YaclMenu {
 		public final Option<ShapeStyle> shapeStyle;
 		public final ScreenOptions screen;
 
-		LineOptions(Function<BlockHighlightConfig, LineConfig> layer, String enabledDescription, Range widthRange, Range cutRange) {
-			LineConfig def = layer.apply(new BlockHighlightConfig());
-			Supplier<LineConfig> active = () -> layer.apply(ACTIVE_INSTANCE);
+		LineOptions(LineConfig def, Supplier<LineConfig> active) {
+			Range widthRange = LINE_WIDTH, cutRange = LINE_CUT;
 			enabled = Option.<Boolean>createBuilder()
 					.name(Component.translatable("cbh.config.enabled"))
-					.description(OptionDescription.of(Component.translatable(enabledDescription)))
+					.description(OptionDescription.of(Component.translatable("cbh.config.layer_toggle_desc")))
 					.stateManager(createInstant(def.enabled, () -> active.get().enabled, newVal -> active.get().enabled = newVal))
 					.controller(TickBoxControllerBuilder::create)
 					.addListener((option, event) -> refreshAvailability())
@@ -336,11 +342,110 @@ public final class YaclMenu {
 				.build();
 	}
 
+	static final class LayerController implements Controller<LineConfig> {
+		private final Option<LineConfig> entry;
+		final LineOptions options;
+
+		LayerController(Option<LineConfig> entry) {
+			this.entry = entry;
+			this.options = new LineOptions(newLayer(), entry::pendingValue);
+		}
+
+		@Override
+		public Option<LineConfig> option() {
+			return entry;
+		}
+
+		@Override
+		public Component formatValue() {
+			return Component.translatable("cbh.config.layer", ACTIVE_INSTANCE.layers.indexOf(entry.pendingValue()) + 1);
+		}
+
+		@Override
+		public AbstractWidget provideWidget(YACLScreen screen, Dimension<Integer> dimension) {
+			return new LayerWidget(this, screen, dimension);
+		}
+
+		Screen screen(Screen parent) {
+			return YetAnotherConfigLib.createBuilder()
+					.title(Component.translatable("cbh.config.title"))
+					.category(ConfigCategory.createBuilder()
+							.name(formatValue())
+							.groups(lineGroups(formatValue(), options))
+							.build())
+					.save(ConfigManager::save)
+					.build()
+					.generateScreen(parent);
+		}
+	}
+
+	static final class LayerWidget extends ControllerWidget<LayerController> {
+		LayerWidget(LayerController control, YACLScreen screen, Dimension<Integer> dimension) {
+			super(control, screen, dimension);
+		}
+
+		@Override
+		protected int getHoveredControlWidth() {
+			return getUnhoveredControlWidth();
+		}
+
+		//? if >=1.21.9 {
+		@Override
+		public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+			return open(event.x(), event.y());
+		}
+		//?} else {
+		/*@Override
+		public boolean mouseClicked(double mouseX, double mouseY, int button) {
+			return open(mouseX, mouseY);
+		}
+		*///?}
+
+		private boolean open(double mouseX, double mouseY) {
+			if (!isMouseOver(mouseX, mouseY) || !isAvailable()) return false;
+			playDownSound();
+			Minecraft.getInstance().setScreenAndShow(control.screen(screen));
+			return true;
+		}
+	}
+
 	static final class Options {
-		public final LineOptions PRIMARY_OPTIONS = new LineOptions(c -> c.primary, "cbh.config.main_outline_toggle_desc", PRIMARY_LINE_WIDTH, PRIMARY_CUT);
-		public final LineOptions SECONDARY_OPTIONS = new LineOptions(c -> c.secondary, "cbh.config.non_primary_layer_toggle_desc", LAYER_LINE_WIDTH, LAYER_CUT);
-		public final LineOptions TERTIARY_OPTIONS = new LineOptions(c -> c.tertiary, "cbh.config.non_primary_layer_toggle_desc", LAYER_LINE_WIDTH, LAYER_CUT);
-		public final List<LineOptions> LINE_OPTIONS = List.of(PRIMARY_OPTIONS, SECONDARY_OPTIONS, TERTIARY_OPTIONS);
+		public final Option<Boolean> o_outlineEnabled = toggle(named(DASH, "cbh.config.layers"), "cbh.config.main_outline_toggle_desc", true, c -> c.outlineEnabled, (c, v) -> c.outlineEnabled = v);
+		public final ListOption<LineConfig> layerList = ListOption.<LineConfig>createBuilder()
+				.name(Component.translatable("cbh.config.layers"))
+				.description(OptionDescription.of(Component.translatable("cbh.config.layers.description")))
+				.binding(new Binding<>() {
+					@Override
+					public void setValue(List<LineConfig> value) {
+						ACTIVE_INSTANCE.layers = new ArrayList<>(value);
+					}
+
+					@Override
+					public List<LineConfig> getValue() {
+						return ACTIVE_INSTANCE.layers;
+					}
+
+					@Override
+					public List<LineConfig> defaultValue() {
+						return new BlockHighlightConfig().layers;
+					}
+				})
+				.initial(BlockHighlightConfig::newLayer)
+				.customController(LayerController::new)
+				.insertEntriesAtEnd(true)
+				.maximumNumberOfEntries(MAX_LAYERS)
+				.addListener((option, event) -> {
+					if (event != OptionEventListener.Event.OTHER) return;
+					ACTIVE_INSTANCE.layers = new ArrayList<>(option.pendingValue());
+					refreshAvailability();
+				})
+				.build();
+
+		@SuppressWarnings("unchecked")
+		List<LayerController> layerControllers() {
+			return layerList.options().stream().map(entry -> (LayerController) ((ListOptionEntryImpl.EntryController<LineConfig>) entry.controller()).controller()).toList();
+		}
+
 		public final Option<Boolean> o_fillEnabled = toggle(Component.translatable("cbh.config.enabled"), null, true, c -> c.fillEnabled, (c, v) -> c.fillEnabled = v);
 		public final ColorOptions FILL_COLOR_OPTIONS = new ColorOptions(DEFAULTS.fillCol, () -> ACTIVE_INSTANCE.fillCol, 1);
 		public final ScreenOptions FILL_SCREEN_OPTIONS = new ScreenOptions(DEFAULTS.fillScreenOutline, () -> ACTIVE_INSTANCE.fillScreenOutline, false);
@@ -445,10 +550,9 @@ public final class YaclMenu {
 									.name(Component.translatable("cbh.config.general"))
 									.option(o_globalModToggle)
 									.option(o_vanillaOutline)
+									.option(o_outlineEnabled)
 									.build())
-							.groups(lineGroups("cbh.config.outline", PRIMARY_OPTIONS))
-							.groups(lineGroups("cbh.config.secondary_layer", SECONDARY_OPTIONS))
-							.groups(lineGroups("cbh.config.tertiary_layer", TERTIARY_OPTIONS))
+							.group(layerList)
 							.build())
 					.category(ConfigCategory.createBuilder()
 							.name(Component.translatable("cbh.config.fill"))
@@ -577,16 +681,18 @@ public final class YaclMenu {
 		void refresh() {
 			BlockHighlightConfig c = ACTIVE_INSTANCE;
 			boolean global = c.enableModRendering;
-			available(global, PRIMARY_OPTIONS.enabled, o_fillEnabled, o_doEasing, o_fadeIn, o_fadeOut, o_scale, o_scaleOut, o_animateLineThickness, o_lineThicknessOut, o_animateLineCuts, o_lineCutOut, o_animateThicknessMults, o_thicknessMultOut,
+			available(global, o_outlineEnabled, o_fillEnabled, o_doEasing, o_fadeIn, o_fadeOut, o_scale, o_scaleOut, o_animateLineThickness, o_lineThicknessOut, o_animateLineCuts, o_lineCutOut, o_animateThicknessMults, o_thicknessMultOut,
 					o_crystalHelper, o_allowLiquids, o_rotations, o_allowEntities, o_showWhenNoInteraction, o_showWhenNoHud,
 					o_connectedBlocks, o_updateWhenUnfocused, o_restyleOtherOutlines, o_highlightBarriers);
 			available(global && c.allowLiquids, o_whenHoldingAppropriate, o_onlySourceBlocks);
 
-			boolean primary = global && c.primary.enabled;
-			lineLayer(primary, c.primary, PRIMARY_OPTIONS);
-			available(primary, SECONDARY_OPTIONS.enabled, TERTIARY_OPTIONS.enabled);
-			lineLayer(primary && c.secondary.enabled, c.secondary, SECONDARY_OPTIONS);
-			lineLayer(primary && c.tertiary.enabled, c.tertiary, TERTIARY_OPTIONS);
+			boolean outline = global && c.outlineEnabled;
+			available(outline, layerList);
+			for (LayerController layer : layerControllers()) {
+				LineConfig lc = layer.option().pendingValue();
+				available(outline, layer.options.enabled);
+				lineLayer(outline && lc.enabled, lc, layer.options);
+			}
 
 			boolean fill = global && c.fillEnabled;
 			available(fill, o_fillType, o_fillShape, o_fillDepthTest, o_fillBlend, o_fillExpandBlocks, o_fillExpandPercent);
@@ -617,7 +723,7 @@ public final class YaclMenu {
 						} catch (IllegalAccessException ignored) {
 						}
 					});
-			LINE_OPTIONS.forEach(layer -> layer.all().forEach(YaclMenu::pushBindingValue));
+			layerList.requestSet(ACTIVE_INSTANCE.layers);
 			FILL_COLOR_OPTIONS.all().forEach(YaclMenu::pushBindingValue);
 			FILL_SCREEN_OPTIONS.all().forEach(YaclMenu::pushBindingValue);
 		}
@@ -648,10 +754,10 @@ public final class YaclMenu {
 		}
 	}
 
-	private static List<OptionGroup> lineGroups(String layerName, LineOptions o) {
+	private static List<OptionGroup> lineGroups(Component layerName, LineOptions o) {
 		return List.of(
 				OptionGroup.createBuilder()
-						.name(Component.translatable(layerName))
+						.name(layerName)
 						.option(o.enabled)
 						.build(),
 				o.color.group(),

@@ -12,7 +12,9 @@ import tektonikal.customblockhighlight.util.ScreenOutline;
 import tektonikal.customblockhighlight.util.ShapeStyle;
 
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 //? if >1.8.9
 import static net.minecraft.util.Util.getMillis;
@@ -23,8 +25,9 @@ public class BlockHighlightConfig {
 
 	public static final Range EXPAND_BLOCKS = new Range(-2F, 1F, 0.0625F);
 	public static final Range EXPAND_PERCENT = new Range(0F, 2F, 0.01F);
-	public static final Range PRIMARY_LINE_WIDTH = new Range(0.5F, 15F, 0.1F), LAYER_LINE_WIDTH = new Range(1F, 15F, 0.1F);
-	public static final Range PRIMARY_CUT = new Range(0F, 0.99F, 0.01F), LAYER_CUT = new Range(0F, 0.95F, 0.01F);
+	public static final Range LINE_WIDTH = new Range(0.5F, 15F, 0.1F);
+	public static final Range LINE_CUT = new Range(0F, 0.99F, 0.01F);
+	public static final int MAX_LAYERS = 8;
 	public static final float MAX_CUTS = 0.95F;
 	public static final Range THICKNESS_MULT = new Range(0F, 2F, 0.05F);
 	public static final Range RAINBOW_SPEED = new Range(1F, 10F, 0.1F);
@@ -51,13 +54,12 @@ public class BlockHighlightConfig {
 
 	public BlockHighlightConfig fixNulls() {
 		BlockHighlightConfig defaults = new BlockHighlightConfig();
-		if (primary == null) primary = defaults.primary;
-		if (secondary == null) secondary = defaults.secondary;
-		if (tertiary == null) tertiary = defaults.tertiary;
+		if (layers == null) layers = defaults.layers;
+		layers = new ArrayList<>(layers.stream().filter(Objects::nonNull).limit(MAX_LAYERS).toList());
 		if (fillCol == null) fillCol = defaults.fillCol;
 		fillCol.fixNulls(defaults.fillCol);
-		for (int i = 0; i < 3; i++) {
-			LineConfig layer = getLineConfig(i), fallback = defaults.getLineConfig(i);
+		LineConfig fallback = newLayer();
+		for (LineConfig layer : layers) {
 			if (layer.color == null) layer.color = fallback.color;
 			layer.color.fixNulls(fallback.color);
 			if (layer.shapeStyle == null) layer.shapeStyle = fallback.shapeStyle;
@@ -80,15 +82,6 @@ public class BlockHighlightConfig {
 
 	public static float limitedCut(float set, float other) {
 		return set > 0 && set + other >= MAX_CUTS ? Math.max(MAX_CUTS - set, 0) : other;
-	}
-
-	public LineConfig getLineConfig(int layer) {
-		return switch (layer) {
-			case 0 -> primary;
-			case 1 -> secondary;
-			case 2 -> tertiary;
-			default -> throw new IllegalStateException();
-		};
 	}
 
 	public static class ColorSetting {
@@ -194,16 +187,11 @@ public class BlockHighlightConfig {
 	public boolean enableModRendering = true;
 	public boolean drawVanillaOutline = false;
 
-	public LineConfig primary = new LineConfig(true, new ColorSetting(Color.BLACK, Color.BLACK, 103, new RainbowSettings(false, 5, 250, 1, 1)), 2.5F, DepthTestMode.NORMAL, 0, 1, FaceMode.ALL, ShapeStyle.COLLISION_SHAPE, 0, 0, 1, 1);
-	public LineConfig secondary = extraLayer();
-	public LineConfig tertiary = extraLayer();
+	public boolean outlineEnabled = true;
+	public List<LineConfig> layers = new ArrayList<>(List.of(new LineConfig(true, new ColorSetting(Color.BLACK, Color.BLACK, 103, new RainbowSettings(false, 5, 250, 1, 1)), 2.5F, DepthTestMode.NORMAL, 0, 1, FaceMode.ALL, ShapeStyle.COLLISION_SHAPE, 0, 0, 1, 1)));
 
-	private static LineConfig extraLayer() {
-		return new LineConfig(false, new ColorSetting(Color.WHITE, Color.BLACK, 255, new RainbowSettings(false, 5, 250, 1, 1)), 5F, DepthTestMode.NORMAL, 0, 1, FaceMode.ALL, ShapeStyle.CLASSIC_BOX, 0, 0, 1, 1);
-	}
-
-	public List<LineConfig> lineConfigs() {
-		return List.of(primary, secondary, tertiary);
+	public static LineConfig newLayer() {
+		return new LineConfig(true, new ColorSetting(Color.WHITE, Color.BLACK, 255, new RainbowSettings(false, 5, 250, 1, 1)), 5F, DepthTestMode.NORMAL, 0, 1, FaceMode.ALL, ShapeStyle.CLASSIC_BOX, 0, 0, 1, 1);
 	}
 
 	//@formatter:off
