@@ -94,7 +94,9 @@ public final class RenderBackend {
 	}
 
 	//~ if <26.2 '= 1F' -> '= -1F'
-	public static final float FILL_BIAS = 1F;
+	public static final float FILL_SLOPE = 1F;
+	//~ if <26.2 '= 4F' -> '= -4F'
+	public static final float FILL_UNITS = 4F;
 
 	public static <T> T cached(T[] cache, int i, Supplier<T> create) {
 		if (cache[i] == null) cache[i] = create.get();
@@ -198,7 +200,7 @@ public final class RenderBackend {
 				if (mode == DepthTestMode.ALWAYS_PASS) continue;
 				for (boolean back : new boolean[]{false, true}) {
 					String name = (back ? "back-" : "front-") + mode.name().toLowerCase(Locale.ROOT) + "-" + blend.name().toLowerCase(Locale.ROOT);
-					pipelines[pipelineIndex(mode, back, blend)] = register(withDepth(builder(DEBUG_FILLED_SNIPPET, "pipeline/evil-fill-" + name, blendFunction(blend)).withCull(true), mode, false, back ? -FILL_BIAS : FILL_BIAS));
+					pipelines[pipelineIndex(mode, back, blend)] = register(withDepth(builder(DEBUG_FILLED_SNIPPET, "pipeline/evil-fill-" + name, blendFunction(blend)).withCull(true), mode, false, back ? -FILL_SLOPE : FILL_SLOPE, back ? -FILL_UNITS : FILL_UNITS));
 				}
 			}
 		}
@@ -222,7 +224,7 @@ public final class RenderBackend {
 	}
 
 	private static RenderPipeline evilPipeline(RenderPipeline.Snippet snippet, String path, DepthTestMode mode, boolean writeDepth, BlendFunction blend) {
-		return register(withDepth(builder(snippet, path, blend).withCull(false), mode, writeDepth && mode == DepthTestMode.NORMAL, 0));
+		return register(withDepth(builder(snippet, path, blend).withCull(false), mode, writeDepth && mode == DepthTestMode.NORMAL, 0, 0));
 	}
 
 	private static RenderPipeline.Builder builder(RenderPipeline.Snippet snippet, String path, BlendFunction blend) {
@@ -265,17 +267,17 @@ public final class RenderBackend {
 	*///?}
 
 	//? if >=26.1 {
-	private static RenderPipeline.Builder withDepth(RenderPipeline.Builder builder, DepthTestMode mode, boolean writeDepth, float bias) {
+	private static RenderPipeline.Builder withDepth(RenderPipeline.Builder builder, DepthTestMode mode, boolean writeDepth, float slope, float units) {
 		//26.2+ uses reverse-z
 		//~ if <26.2 'LESS_THAN' -> 'GREATER_THAN'
 		CompareOp concealed = CompareOp.LESS_THAN;
 		//~ if <26.2 'GREATER_THAN_OR_EQUAL' -> 'LESS_THAN_OR_EQUAL'
 		CompareOp visible = CompareOp.GREATER_THAN_OR_EQUAL;
-		return builder.withDepthStencilState(new DepthStencilState(mode == DepthTestMode.ALWAYS_PASS ? CompareOp.ALWAYS_PASS : mode == DepthTestMode.HIDDEN_ONLY ? concealed : visible, writeDepth, bias, bias));
+		return builder.withDepthStencilState(new DepthStencilState(mode == DepthTestMode.ALWAYS_PASS ? CompareOp.ALWAYS_PASS : mode == DepthTestMode.HIDDEN_ONLY ? concealed : visible, writeDepth, slope, units));
 	}
 	//?} elif >=1.21.5 {
-	/*private static RenderPipeline.Builder withDepth(RenderPipeline.Builder builder, DepthTestMode mode, boolean writeDepth, float bias) {
-		return builder.withDepthTestFunction(mode == DepthTestMode.ALWAYS_PASS ? DepthTestFunction.NO_DEPTH_TEST : mode == DepthTestMode.HIDDEN_ONLY ? DepthTestFunction.GREATER_DEPTH_TEST : DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(writeDepth).withDepthBias(bias, bias);
+	/*private static RenderPipeline.Builder withDepth(RenderPipeline.Builder builder, DepthTestMode mode, boolean writeDepth, float slope, float units) {
+		return builder.withDepthTestFunction(mode == DepthTestMode.ALWAYS_PASS ? DepthTestFunction.NO_DEPTH_TEST : mode == DepthTestMode.HIDDEN_ONLY ? DepthTestFunction.GREATER_DEPTH_TEST : DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(writeDepth).withDepthBias(slope, units);
 	}
 	*///?} elif >1.8.9 {
 	/*public static void applyBlend(BlendMode blend) {
@@ -576,7 +578,7 @@ public final class RenderBackend {
 
 	static void finishFillSide(DepthTestMode mode, BlendMode blend, boolean back) {
 		RenderSystem.enablePolygonOffset();
-		RenderSystem.polygonOffset(back ? -FILL_BIAS : FILL_BIAS, back ? -FILL_BIAS : FILL_BIAS);
+		RenderSystem.polygonOffset(back ? -FILL_SLOPE : FILL_SLOPE, back ? -FILL_UNITS : FILL_UNITS);
 		draw(false, mode, blend, true);
 		RenderSystem.polygonOffset(0F, 0F);
 		RenderSystem.disablePolygonOffset();

@@ -126,10 +126,10 @@ public final class LegacyVertexBuffer implements VertexConsumer {
 				int count = batch.to() - batch.from();
 				count -= count % 4;
 				if (batch.back() != null) {
-					float bias = batch.back() ? -RenderBackend.FILL_BIAS : RenderBackend.FILL_BIAS;
+					float sign = batch.back() ? -1F : 1F;
 					GlStateManager.enableCull();
 					GlStateManager.enablePolygonOffset();
-					GlStateManager.polygonOffset(bias, bias);
+					GlStateManager.polygonOffset(sign * RenderBackend.FILL_SLOPE, sign * RenderBackend.FILL_UNITS);
 					if (count > 0) GL11.glDrawArrays(GL11.GL_QUADS, batch.from(), count);
 					GlStateManager.polygonOffset(0F, 0F);
 					GlStateManager.disablePolygonOffset();
