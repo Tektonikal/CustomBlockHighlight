@@ -84,6 +84,7 @@ dependencies {
         val joml = "org.joml:joml:${property("deps.joml")}"
         implementation(joml)
         add("include", joml)
+        findProperty("deps.cera")?.let { modCompileOnly("maven.modrinth:cera:$it") { isTransitive = false } }
     } else {
         modImplementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
         modImplementation("dev.isxander:yet-another-config-lib:${property("deps.yacl")}-fabric")

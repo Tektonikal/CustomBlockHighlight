@@ -8,6 +8,7 @@ import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
 import tektonikal.customblockhighlight.RenderBackend;
 import tektonikal.customblockhighlight.Renderer;
+import tektonikal.customblockhighlight.legacy.CeraShaders;
 import tektonikal.customblockhighlight.util.BlendMode;
 import tektonikal.customblockhighlight.util.DepthTestMode;
 
@@ -103,6 +104,7 @@ public final class LegacyVertexBuffer implements VertexConsumer {
 		GlStateManager.enableBlend();
 		GlStateManager.blendFuncSeparate(770, 771, 1, 0);
 		GlStateManager.disableTexture();
+		CeraShaders.beginOutline();
 		GlStateManager.disableCull();
 		GlStateManager.disableAlphaTest();
 		GlStateManager.disableLighting();
@@ -142,6 +144,7 @@ public final class LegacyVertexBuffer implements VertexConsumer {
 				if (pull) popViewShrink();
 			}
 		}
+		CeraShaders.endOutline();
 		GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
 		GL11.glDisableClientState(GL11.GL_COLOR_ARRAY);
 		GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
