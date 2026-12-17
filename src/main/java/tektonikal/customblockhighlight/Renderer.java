@@ -490,13 +490,12 @@ public final class Renderer {
 	private static void drawFrame(PoseStack stack) {
 		//? if >1.8.9
 		if (IrisCompat.isRenderingShadowPass()) return;
-		//? if >=26.2 {
-		if (featureFrame) {
-			featureFrame = false;
-			return;
-		}
-		//?}
 		HitResult evilHitResult = tick();
+		//? if >=26.2 {
+		// already drawn through the feature renderer, queued outlines still draw here
+		if (featureFrame) evilHitResult = null;
+		featureFrame = false;
+		//?}
 		get().push(PROFILED);
 		//? if >=26.3
 		drawQueuedShapeOutlines();
@@ -531,13 +530,22 @@ public final class Renderer {
 	//~ if >=26.4 'LevelRenderContext c' -> 'LevelSubmitContext c'
 	public static void collectSubmits(LevelRenderContext c) {
 		if (IrisCompat.isRenderingShadowPass()) return;
-		//? if >=26.3
-		if (mc.gameRenderer.useImprovedTransparency()) return;
-		featureFrame = true;
 		HitResult evilHitResult = tick();
 		if (evilHitResult == null) return;
 		boolean translucentTarget = isTranslucentTarget(evilHitResult);
+		//? if >=26.3 {
+		// oit draws every translucent phase into its own buffers, so opaque targets go last in the solid pass; translucent targets still draw after the frame
+		boolean oit = mc.gameRenderer.useImprovedTransparency();
+		if (oit && (IrisCompat.isShaderPackInUse() || translucentTarget)) return;
+		//?}
+		featureFrame = true;
 		featureObstructed = Target.isCrystalObstructed(evilHitResult);
+		//? if >=26.3 {
+		if (oit) {
+			c.submitNodeCollector().order(AFTER_CRACKS_ORDER).submitCustom(SubmitRenderPhases.SOLID, CBHFeatureRenderer.WORLD);
+			return;
+		}
+		//?}
 		if (IrisCompat.isShaderPackInUse()) {
 			c.submitNodeCollector().submitCustom(SubmitRenderPhases.TRANSLUCENT_CUSTOM_GEOMETRY, CBHFeatureRenderer.WORLD);
 		} else if (translucentTarget) {
@@ -548,6 +556,12 @@ public final class Renderer {
 			c.submitNodeCollector().submitCustom(SubmitRenderPhases.SHAPE_OUTLINES, CBHFeatureRenderer.WORLD);
 		}
 	}
+
+	//? if >=26.3 {
+	static boolean needsPostOitPass() {
+		return !featureFrame || !queuedOutlines.isEmpty();
+	}
+	//?}
 
 	public static void drawWorld(Function<RenderType, VertexConsumer> sink) {
 		get().push(PROFILED);

@@ -412,7 +412,7 @@ public final class RenderBackend {
 	private static boolean depthCopyBroken;
 
 	public static void copyOpaqueDepth() {
-		if (depthCopyBroken || !getActiveInstance().enableModRendering) return;
+		if (depthCopyBroken || !getActiveInstance().enableModRendering || !Renderer.needsPostOitPass()) return;
 		HitResult hit = drewLastFrame ? null : Target.getHitResult();
 		if (!drewLastFrame && (hit == null || hit.getType() == HitResult.Type.MISS)) return;
 		var cfg = getActiveInstance();
