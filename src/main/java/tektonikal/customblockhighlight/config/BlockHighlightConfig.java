@@ -204,6 +204,7 @@ public class BlockHighlightConfig {
 	public float fillExpandPercent = 1F;
 		public DepthTestMode fillDepthTest = DepthTestMode.NORMAL;
 		public BlendMode fillBlend = BlendMode.NORMAL;
+		public boolean fillOverCracks = false;
 		public ScreenOutline fillScreenOutline = new ScreenOutline();
 	public boolean doEasing = false;
 	public float easeSpeed = 20F;

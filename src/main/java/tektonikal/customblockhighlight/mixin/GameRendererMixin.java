@@ -39,6 +39,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import tektonikal.customblockhighlight.CustomBlockHighlight;
 import tektonikal.customblockhighlight.Renderer;
+import tektonikal.customblockhighlight.config.BlockHighlightConfig;
 import tektonikal.customblockhighlight.legacy.LegacyClient;
 import tektonikal.customblockhighlight.legacy.LevelRenderContext;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -52,9 +53,14 @@ public class GameRendererMixin {
 		while (LegacyClient.toggleKeyPressed()) CustomBlockHighlight.toggleRendering();
 	}
 
-	@Inject(method = "render(IFJ)V", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiler/Profiler;popPush(Ljava/lang/String;)V", args = "ldc=hand"))
+	@Inject(method = "render(IFJ)V", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiler/Profiler;popPush(Ljava/lang/String;)V", args = "ldc=destroyProgress"))
 	private void cbh$renderOutline(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
-		Renderer.mainLoop(new LevelRenderContext(new PoseStack()));
+		if (!BlockHighlightConfig.getActiveInstance().fillOverCracks) Renderer.mainLoop(new LevelRenderContext(new PoseStack()));
+	}
+
+	@Inject(method = "render(IFJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/world/WorldRenderer;renderMiningProgress(Lnet/minecraft/client/render/vertex/Tesselator;Lnet/minecraft/client/render/vertex/BufferBuilder;Lnet/minecraft/entity/Entity;F)V", shift = At.Shift.AFTER))
+	private void cbh$renderOverCracks(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
+		if (BlockHighlightConfig.getActiveInstance().fillOverCracks) Renderer.mainLoop(new LevelRenderContext(new PoseStack()));
 	}
 }
 *///?}
