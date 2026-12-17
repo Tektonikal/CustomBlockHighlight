@@ -24,6 +24,8 @@
       "snap_when_faded_out.description": "After the outline has faded out, it appears on the next target without moving.",
       "unified_quads": "Join Lines Into Faces",
       "unified_quads.description": "Collision and Model shape lines follow the fill's faces.",
+      "fill_over_cracks": "Draw Over Cracks",
+      "fill_over_cracks.description": "Draws the fill on top of block breaking cracks instead of under them.",
       // layout
       "title": "Custom Block Highlight",
       "outline": "Outline",

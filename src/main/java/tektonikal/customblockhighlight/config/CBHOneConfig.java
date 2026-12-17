@@ -1,7 +1,7 @@
 package tektonikal.customblockhighlight.config;
 
 import net.minecraft.client.Minecraft;
-//? if =1.21.1 || >=1.21.11
+//? if >1.8.9
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //? if =1.8.9
 //import net.minecraft.client.gui.screen.Screen;
@@ -12,10 +12,8 @@ import org.polyfrost.oneconfig.api.config.v1.Node;
 import org.polyfrost.oneconfig.api.config.v1.Properties;
 import org.polyfrost.oneconfig.api.config.v1.Property;
 import org.polyfrost.oneconfig.api.config.v1.Tree;
-//? if =1.8.9 || =1.21.1 || >=1.21.11
 import org.polyfrost.oneconfig.api.config.v1.TreeList;
 import org.polyfrost.oneconfig.api.config.v1.Visualizer;
-//? if =1.8.9 || =1.21.1 || >=1.21.11
 import org.polyfrost.oneconfig.api.ui.v1.platform.ConfigPreview;
 import tektonikal.customblockhighlight.CustomBlockHighlight;
 import tektonikal.customblockhighlight.config.BlockHighlightConfig.ColorSetting;
@@ -53,8 +51,6 @@ public class CBHOneConfig extends Config {
 	private String category;
 	private String subcategory;
 	private Node last;
-	private BooleanSupplier exists = () -> true;
-	//? if =1.8.9 || =1.21.1 || >=1.21.11
 	private TreeList<?> layers;
 
 	private CBHOneConfig() {
@@ -85,19 +81,15 @@ public class CBHOneConfig extends Config {
 	public static void refresh() {
 		if (instance == null || instance.properties == null) return;
 		for (Property<?> property : instance.properties) property.revaluateDisplay();
-		//? if =1.8.9 || =1.21.1 || >=1.21.11 {
 		if (instance.layers != null) for (Tree page : instance.layers.trees()) revaluate(page);
-		//?}
 	}
 
-	//? if =1.8.9 || =1.21.1 || >=1.21.11 {
 	private static void revaluate(Tree tree) {
 		for (Node node : tree.map.values()) {
 			if (node instanceof Property<?> property) property.revaluateDisplay();
 			else if (node instanceof Tree child) revaluate(child);
 		}
 	}
-	//?}
 
 	public static void openPresets() {
 		//? if >1.8.9 {
@@ -108,7 +100,6 @@ public class CBHOneConfig extends Config {
 		*///?}
 	}
 
-	//? if =1.8.9 || =1.21.1 || >=1.21.11 {
 	//? if >1.8.9 {
 	private static void drawPreview(GuiGraphicsExtractor graphics, int width, int height, int mouseX, int mouseY, float tickDelta) {
 	//?} else
@@ -127,7 +118,6 @@ public class CBHOneConfig extends Config {
 		*///?} else
 		//PresetsScreen.renderLegacyPreviewCube(PresetsScreen.Preset.CURRENT_CONFIG, cx, cy, half, xAngle, yAngle);
 	}
-	//?}
 
 	private static void setClipboard(String text) {
 		//? if >1.8.9 {
@@ -155,12 +145,10 @@ public class CBHOneConfig extends Config {
 		tree.addMetadata("aliases", new ArrayList<>(Arrays.asList("cbh", "block outline", "block highlight", "block overlay", "selection box")));
 		//? if =1.8.9
 		//tree.addMetadata("open_original_screen", (Runnable) CBHOneConfig::openPresets);
-		//? if =1.8.9 || =1.21.1 || >=1.21.11 {
 		tree.addMetadata("preview", (ConfigPreview) CBHOneConfig::drawPreview);
 		tree.addMetadata("previewWidth", 200);
 		tree.addMetadata("previewHeight", 200);
 		tree.addMetadata("previewGlow", 2);
-		//?}
 		buildOptions();
 		return tree;
 	}
@@ -181,32 +169,7 @@ public class CBHOneConfig extends Config {
 		toggle("outlineEnabled", "cbh.config.layers", "cbh.config.main_outline_toggle_desc", c -> c.outlineEnabled, (c, v) -> c.outlineEnabled = v, global);
 		simple();
 		BooleanSupplier outline = () -> global.getAsBoolean() && getActiveInstance().outlineEnabled;
-		//? if =1.8.9 || =1.21.1 || >=1.21.11 {
 		layerList(outline);
-		//?} else {
-		/*button("addLayer", "cbh.config.add_layer", null, "cbh.config.add", () -> {
-			List<LineConfig> layers = getActiveInstance().layers;
-			if (layers.size() < BlockHighlightConfig.MAX_LAYERS) layers.add(BlockHighlightConfig.newLayer());
-			layersChanged();
-		});
-		simple();
-		button("removeLayer", "cbh.config.remove_layer", null, "cbh.config.remove", () -> {
-			List<LineConfig> layers = getActiveInstance().layers;
-			if (!layers.isEmpty()) layers.removeLast();
-			layersChanged();
-		});
-		simple();
-
-		// evil workaround for versions without tree lists. i oughta drop these soon
-		for (int i = 0; i < BlockHighlightConfig.MAX_LAYERS; i++) {
-			int index = i;
-			// hardcoded title :yum:
-			group("cbh.config.outline", "Layer " + (i + 1));
-			exists = () -> index < getActiveInstance().layers.size();
-			lineLayer("layer" + (i + 1), c -> layer(c, index), outline);
-			exists = () -> true;
-		}
-		*///?}
 
 		group("cbh.config.fill", "cbh.config.fill");
 		toggle("fillEnabled", "cbh.config.enabled", null, c -> c.fillEnabled, (c, v) -> c.fillEnabled = v, global);
@@ -229,6 +192,8 @@ public class CBHOneConfig extends Config {
 		aliases("see through", "xray", "through walls");
 		dropdown("fillBlend", "cbh.config.blendMode", "cbh.config.blendMode.description", BlendMode.class, BlendMode::key, c -> c.fillBlend, (c, v) -> c.fillBlend = v, fill);
 		aliases("additive", "multiply", "screen", "invert", "subtract", "glow");
+		toggle("fillOverCracks", "cbh.config.fill_over_cracks", "cbh.config.fill_over_cracks.description", c -> c.fillOverCracks, (c, v) -> c.fillOverCracks = v, fill);
+		aliases("cracks", "breaking", "mining", "destroy");
 		screenOutline("fill", c -> c.fillScreenOutline, fill, false);
 
 		group("cbh.config.visuals", "cbh.config.animations");
@@ -334,7 +299,6 @@ public class CBHOneConfig extends Config {
 
 	private static final LineConfig NEW_LAYER = BlockHighlightConfig.newLayer();
 
-	//? if =1.8.9 || =1.21.1 || >=1.21.11 {
 	private void layerList(BooleanSupplier outline) {
 		Property<List<LineConfig>> list = TreeList.property("layerList", "cbh.config.layers", "cbh.config.layers.description",
 			() -> getActiveInstance().layers, value -> {
@@ -372,17 +336,6 @@ public class CBHOneConfig extends Config {
 		}
 		return page;
 	}
-	//?} else {
-	/*
-	private static LineConfig layer(BlockHighlightConfig c, int i) {
-		return i < c.layers.size() ? c.layers.get(i) : NEW_LAYER;
-	}
-
-	private static void layersChanged() {
-		refresh();
-		ConfigManager.save();
-	}
-	*///?}
 
 	private void lineLayer(String prefix, Function<BlockHighlightConfig, LineConfig> layer, BooleanSupplier parent) {
 		BlockHighlightConfig.Range widthRange = BlockHighlightConfig.LINE_WIDTH, cutRange = BlockHighlightConfig.LINE_CUT;
@@ -573,8 +526,7 @@ public class CBHOneConfig extends Config {
 		property.addMetadata("runnable", action);
 		placeInGroup(property);
 		Tree parent = target;
-		BooleanSupplier exists = this.exists;
-		property.addDisplayCondition(() -> !exists.getAsBoolean() || hiddenBySimpleMode(property, parent) ? Property.Display.HIDDEN : Property.Display.SHOWN);
+		property.addDisplayCondition(() -> hiddenBySimpleMode(property, parent) ? Property.Display.HIDDEN : Property.Display.SHOWN);
 		properties.add(property);
 		target.put(property);
 		last = property;
@@ -598,9 +550,8 @@ public class CBHOneConfig extends Config {
 	private void add(Property<?> property, BooleanSupplier enabled) {
 		placeInGroup(property);
 		Tree parent = target;
-		BooleanSupplier exists = this.exists;
 		property.addDisplayCondition(() -> {
-			if (!exists.getAsBoolean() || hiddenBySimpleMode(property, parent)) return Property.Display.HIDDEN;
+			if (hiddenBySimpleMode(property, parent)) return Property.Display.HIDDEN;
 			return enabled.getAsBoolean() ? Property.Display.SHOWN : Property.Display.DISABLED;
 		});
 		properties.add(property);

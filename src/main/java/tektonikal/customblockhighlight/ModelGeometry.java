@@ -64,10 +64,7 @@ public final class ModelGeometry {
 		for (BlockModelPart part : model.collectParts(RandomSource.create(state.getSeed(pos)))) {
 			for (Direction side : SIDES_AND_NULL) {
 				for (BakedQuad quad : part.getQuads(side)) {
-					//? if >=1.21.11 {
 					quads.add(new Vec3[]{new Vec3(quad.position0()).add(offset), new Vec3(quad.position1()).add(offset), new Vec3(quad.position2()).add(offset), new Vec3(quad.position3()).add(offset)});
-					//?} else
-					//quads.add(rawQuad(quad.vertices(), 8, offset));
 				}
 			}
 		}

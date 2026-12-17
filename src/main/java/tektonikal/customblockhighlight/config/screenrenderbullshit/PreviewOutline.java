@@ -22,13 +22,8 @@ import java.util.List;
 import net.minecraft.client.renderer.MultiBufferSource;
 //? if >=1.21.5 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-//? if >=1.21.11 {
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
-//?} else {
-/^import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.renderer.RenderType;
-^///?}
 //?} elif >1.8.9 {
 /^import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -103,15 +98,9 @@ public final class PreviewOutline {
 		return RenderBackend.cached(TYPES, RenderBackend.pipelineIndex(mode, lines, blend), () -> {
 			String name = RenderBackend.typeName(lines ? "cbh_preview_lines_" : "cbh_preview_fill_", mode, blend);
 			RenderPipeline pipeline = RenderBackend.getPipeline(mode, lines, blend);
-			//? if >=1.21.11 {
 			RenderSetup.RenderSetupBuilder setup = RenderSetup.builder(pipeline);
 			if (!lines) setup.sortOnUpload();
 			return RenderType.create(name, setup.createRenderSetup());
-			//?} else {
-			/^return lines
-					? RenderType.create(name, 1536, pipeline, RenderType.CompositeState.builder().createCompositeState(false))
-					: RenderType.create(name, 1536, false, true, pipeline, RenderType.CompositeState.builder().createCompositeState(false));
-			^///?}
 		});
 	}
 	//?} elif >1.8.9 {
@@ -161,11 +150,7 @@ public final class PreviewOutline {
 	//private static void endLayer(LegacyVertexBuffer bufferSource, DepthTestMode mode, boolean lines, BlendMode blend, float width) {
 		//? if >=1.21.11 {
 		bufferSource.endBatch();
-		//?} elif >=1.21.5 {
-		/^RenderSystem.lineWidth(lines ? width : 1F);
-		bufferSource.endBatch();
-		RenderSystem.lineWidth(1F);
-		^///?} elif >1.8.9 {
+		//?} elif >1.8.9 {
 		/^MeshData builtBuffer = currentDraw.build();
 		currentDraw = null;
 		if (builtBuffer == null) return;

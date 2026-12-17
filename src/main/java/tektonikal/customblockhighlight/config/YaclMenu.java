@@ -469,6 +469,7 @@ public final class YaclMenu {
 				.addListener((option, event) -> refreshAvailability())
 				.build();
 		public final Option<Boolean> o_unifiedQuads = toggle(named(SUB_DASH, "cbh.config.unified_quads"), "cbh.config.unified_quads.description", false, c -> c.unifiedQuads, (c, v) -> c.unifiedQuads = v);
+		public final Option<Boolean> o_fillOverCracks = toggle(named(DASH, "cbh.config.fill_over_cracks"), "cbh.config.fill_over_cracks.description", false, c -> c.fillOverCracks, (c, v) -> c.fillOverCracks = v);
 		public final Option<DepthTestMode> o_fillDepthTest = Option.<DepthTestMode>createBuilder()
 				.name(named(DASH, "cbh.config.depthTest"))
 				.description(OptionDescription.of(Component.translatable("cbh.config.depthTest.description")))
@@ -569,6 +570,7 @@ public final class YaclMenu {
 									.option(o_fillType)
 									.option(o_fillDepthTest)
 									.option(o_fillBlend)
+									.option(o_fillOverCracks)
 									.build())
 							.group(FILL_SCREEN_OPTIONS.group())
 							.build())
@@ -696,6 +698,7 @@ public final class YaclMenu {
 
 			boolean fill = global && c.fillEnabled;
 			available(fill, o_fillType, o_fillShape, o_fillDepthTest, o_fillBlend, o_fillExpandBlocks, o_fillExpandPercent);
+			available(fill, o_fillOverCracks);
 			colors(fill, c.fillCol, FILL_COLOR_OPTIONS);
 			FILL_SCREEN_OPTIONS.availableFor(fill, c.fillScreenOutline);
 

@@ -24,8 +24,6 @@ public class GameRendererMixin {
 	/*@ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
 	*///?} elif >=1.21.6 {
 	/*@ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/PerspectiveProjectionMatrixBuffer;getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
-	*///?} elif >=1.21.2 {
-	/*@ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setProjectionMatrix(Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/ProjectionType;)V"), index = 0)
 	*///?} else
 	//@ModifyArg(method = "resetProjectionMatrix", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setProjectionMatrix(Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/vertex/VertexSorting;)V"), index = 0)
 	private Matrix4f cbh$captureProjection(Matrix4f projection) {
@@ -42,8 +40,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import tektonikal.customblockhighlight.CustomBlockHighlight;
 import tektonikal.customblockhighlight.Renderer;
 import tektonikal.customblockhighlight.legacy.LegacyClient;
-import tektonikal.customblockhighlight.legacy.LevelRenderContext;
-import com.mojang.blaze3d.vertex.PoseStack;
 
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
@@ -54,9 +50,19 @@ public class GameRendererMixin {
 		while (LegacyClient.toggleKeyPressed()) CustomBlockHighlight.toggleRendering();
 	}
 
-	@Inject(method = "render(IFJ)V", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiler/Profiler;popPush(Ljava/lang/String;)V", args = "ldc=hand"))
-	private void cbh$renderOutline(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
-		Renderer.mainLoop(new LevelRenderContext(new PoseStack()));
+	@Inject(method = "render(IFJ)V", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiler/Profiler;popPush(Ljava/lang/String;)V", args = "ldc=destroyProgress"))
+	private void cbh$beforeCracks(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
+		Renderer.drawAt(Renderer.Slot.BEFORE_CRACKS);
+	}
+
+	@Inject(method = "render(IFJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/world/WorldRenderer;renderMiningProgress(Lnet/minecraft/client/render/vertex/Tesselator;Lnet/minecraft/client/render/vertex/BufferBuilder;Lnet/minecraft/entity/Entity;F)V", shift = At.Shift.AFTER))
+	private void cbh$afterCracks(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
+		Renderer.drawAt(Renderer.Slot.AFTER_CRACKS);
+	}
+
+	@Inject(method = "render(IFJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/world/WorldRenderer;render(Lnet/minecraft/client/render/block/BlockLayer;DILnet/minecraft/entity/Entity;)I", ordinal = 3, shift = At.Shift.AFTER))
+	private void cbh$last(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
+		Renderer.drawAt(Renderer.Slot.LAST);
 	}
 }
 *///?}
