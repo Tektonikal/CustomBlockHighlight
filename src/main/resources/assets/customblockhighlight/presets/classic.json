@@ -1,105 +1,42 @@
 {
   "enableModRendering": true,
   "drawVanillaOutline": false,
-  "primary": {
-    "enabled": true,
-    "color": {
-      "col1": -16777216,
-      "col2": -16777216,
-      "alpha": 255,
-      "rainbowSettings": {
-        "enabled": true,
-        "delay": 250,
-        "saturation": 1.0,
-        "brightness": 1.0,
-        "speed": 5.0
-      }
-    },
-    "lineWidth": 2.5,
-    "lineDepthTest": "ALWAYS_PASS",
-    "lineBlend": "NORMAL",
-    "lineExpandBlocks": 0.0,
-    "lineExpandPercentage": 1.0,
-    "outlineType": "AIR_EXPOSED",
-    "shapeStyle": "CLASSIC_BOX",
-    "cutFromCenter": 0.0,
-    "cutFromCorner": 0.0,
-    "innerThicknessMult": 1.0,
-    "outerThicknessMult": 1.0,
-    "screenOutline": {
-      "enabled": false,
-      "sides": 2,
-      "fit": "SURROUNDING",
-      "rotation": 0.0,
-      "keepOnScreen": false
-    }
-  },
-  "secondary": {
-    "enabled": false,
-    "color": {
-      "col1": -16777216,
-      "col2": -16777216,
-      "alpha": 255,
-      "rainbowSettings": {
+  "outlineEnabled": true,
+  "layers": [
+    {
+      "enabled": true,
+      "color": {
+        "col1": -16777216,
+        "col2": -16777216,
+        "alpha": 255,
+        "rainbowSettings": {
+          "enabled": true,
+          "delay": 250,
+          "saturation": 1.0,
+          "brightness": 1.0,
+          "speed": 5.0
+        }
+      },
+      "lineWidth": 2.5,
+      "lineDepthTest": "ALWAYS_PASS",
+      "lineBlend": "NORMAL",
+      "lineExpandBlocks": 0.0,
+      "lineExpandPercentage": 1.0,
+      "outlineType": "AIR_EXPOSED",
+      "shapeStyle": "CLASSIC_BOX",
+      "cutFromCenter": 0.0,
+      "cutFromCorner": 0.0,
+      "innerThicknessMult": 1.0,
+      "outerThicknessMult": 1.0,
+      "screenOutline": {
         "enabled": false,
-        "delay": 250,
-        "saturation": 1.0,
-        "brightness": 0.75,
-        "speed": 5.0
+        "sides": 2,
+        "fit": "SURROUNDING",
+        "rotation": 0.0,
+        "keepOnScreen": false
       }
-    },
-    "lineWidth": 5.0,
-    "lineDepthTest": "ALWAYS_PASS",
-    "lineBlend": "NORMAL",
-    "lineExpandBlocks": 0.0,
-    "lineExpandPercentage": 1.0,
-    "outlineType": "ALL",
-    "shapeStyle": "COLLISION_SHAPE",
-    "cutFromCenter": 0.5,
-    "cutFromCorner": 0.0,
-    "innerThicknessMult": 0.5,
-    "outerThicknessMult": 2.0,
-    "screenOutline": {
-      "enabled": false,
-      "sides": 2,
-      "fit": "SURROUNDING",
-      "rotation": 0.0,
-      "keepOnScreen": false
     }
-  },
-  "tertiary": {
-    "enabled": false,
-    "color": {
-      "col1": -16777216,
-      "col2": -1,
-      "alpha": 255,
-      "rainbowSettings": {
-        "enabled": false,
-        "delay": 250,
-        "saturation": 1.0,
-        "brightness": 1.0,
-        "speed": 5.0
-      }
-    },
-    "lineWidth": 2.5,
-    "lineDepthTest": "ALWAYS_PASS",
-    "lineBlend": "NORMAL",
-    "lineExpandBlocks": 0.0,
-    "lineExpandPercentage": 1.0,
-    "outlineType": "ALL",
-    "shapeStyle": "COLLISION_SHAPE",
-    "cutFromCenter": 0.25,
-    "cutFromCorner": 0.0,
-    "innerThicknessMult": 1.0,
-    "outerThicknessMult": 1.0,
-    "screenOutline": {
-      "enabled": false,
-      "sides": 2,
-      "fit": "SURROUNDING",
-      "rotation": 0.0,
-      "keepOnScreen": false
-    }
-  },
+  ],
   "fillEnabled": true,
   "fillCol": {
     "col1": -1,
@@ -147,6 +84,10 @@
   "lineCutSpeed": 15.0,
   "lineCutOut": true,
   "lineCutOutSpeed": 15.0,
+  "animateThicknessMults": false,
+  "thicknessMultSpeed": 15.0,
+  "thicknessMultOut": false,
+  "thicknessMultOutSpeed": 15.0,
   "crystalHelper": false,
   "crystalHelperOnlyWhenHolding": true,
   "crystalHelperLineColor": -65536,

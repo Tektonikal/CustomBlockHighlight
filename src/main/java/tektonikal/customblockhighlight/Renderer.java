@@ -9,7 +9,9 @@ import com.mojang.blaze3d.vertex.*;
 import it.unimi.dsi.fastutil.Pair;
 //? if >=26.2
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
-//? if >1.8.9 {
+//? if >=26.4 {
+/*import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+*///?} elif >1.8.9 {
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 //?} else
 //import tektonikal.customblockhighlight.legacy.LevelRenderContext;
@@ -70,6 +72,19 @@ public final class Renderer {
 	public static final Camera camera = mc.gameRenderer.mainCamera();
 	//?} else
 	//public static final Camera camera = Camera.MAIN;
+
+	//attempt to be compatible with upscaling mods?
+	static float lineScale(boolean screenSpace) {
+		//? if >1.8.9 {
+		float window = mc.getWindow().getWidth();
+		//? if >=26.2 {
+		float target = mc.gameRenderer.mainRenderTarget().width;
+		//?} else
+		//float target = mc.getMainRenderTarget().width;
+		return Math.max(1F, window / 1920F) * (screenSpace ? 1F : target / window);
+		//?} else
+		//return Math.max(1F, mc.width / 1920F);
+	}
 
 	//? if >=1.21.4
 	private static boolean isCubeLike(VoxelShape shape) { return ((VoxelShapeAccessor) shape).invokeIsCubeLike(); }
@@ -235,7 +250,7 @@ public final class Renderer {
 	private static void drawLineLayer(PoseStack stack, BlockHighlightConfig.LineConfig cfg, boolean obstructed, int layer, VertexConsumer buffer) {
 		get().push(cfg.screenOutline.enabled ? "screenSpace" : "lines");
 		//? if <26.2
-		//currentLineWidth = cfg.lineWidth * lineProg;
+		//currentLineWidth = cfg.lineWidth * lineProg * lineScale(cfg.screenOutline.enabled);
 		doEvilMatrixPreparations(stack, easeBox, cfg.lineExpandBlocks, cfg.lineExpandPercentage);
 		//? if >1.8.9
 		if (cfg.lineDepthTest == DepthTestMode.HIDDEN_ONLY) stack.last().pose().scaleLocal(HIDDEN_PULL);
@@ -246,11 +261,12 @@ public final class Renderer {
 		// the multipliers grow out of an even line (1)
 		float outer = 1 + (cfg.outerThicknessMult - 1) * multProg, inner = 1 + (cfg.innerThicknessMult - 1) * multProg;
 		Pair<Color, Color> cols = cfg.color.getColors(obstructed, getActiveInstance().crystalHelperLineColor);
+		float width = cfg.lineWidth * lineProg * lineScale(cfg.screenOutline.enabled);
 		Vertexer.beginLayer(cfg.lineBlend);
 		try {
 			if (cfg.screenOutline.enabled) {
 				float[] fades = state.lineFades;
-				Vertexer.vertexScreenBox(stack.last(), buffer, screenParts(cfg.shapeStyle, fades, zeroed), cfg.screenOutline, cols, Math.round(mostVisible(fades)), cfg.lineWidth * lineProg, center, corner, outer, inner);
+				Vertexer.vertexScreenBox(stack.last(), buffer, screenParts(cfg.shapeStyle, fades, zeroed), cfg.screenOutline, cols, Math.round(mostVisible(fades)), width, center, corner, outer, inner);
 			} else if (cfg.shapeStyle != ShapeStyle.CLASSIC_BOX) {
 				float[] fades = rotateFaceFades(state.lineFades);
 				PoseStack.Pose pose = stack.last();
@@ -258,7 +274,6 @@ public final class Renderer {
 				int c2 = cols.second().getRGB() & 0xFFFFFF;
 				Vec3 zeroMin = zeroed.getMinPosition();
 				double normalised = zeroMin.distanceTo(zeroed.getMaxPosition());
-				float width = cfg.lineWidth * lineProg;
 				ShapeLayer shape = shapeLayer(cfg.shapeStyle);
 				if (unified(getActiveInstance())) {
 					for (Line line : shape.edges.of(shape.quads)) renderLine(line, pose, buffer, c1, c2, zeroMin, normalised, LineState.faceAlpha(line.dirMask, fades, 0), width, center, corner, outer, inner);
@@ -269,7 +284,7 @@ public final class Renderer {
 					for (Line line : shape.leavingLines) renderLine(line, pose, buffer, c1, c2, zeroMin, normalised, LineState.faceAlpha(line.dirMask, fades, edgeAlpha), width, center, corner, outer, inner);
 				}
 			} else {
-				Vertexer.vertexBoxLines(stack.last(), buffer, zeroed, cols, rotateFaceFades(state.lineFades), cfg.lineWidth * lineProg, center, corner, outer, inner);
+				Vertexer.vertexBoxLines(stack.last(), buffer, zeroed, cols, rotateFaceFades(state.lineFades), width, center, corner, outer, inner);
 			}
 		} finally {
 			Vertexer.endLayer();
@@ -444,6 +459,7 @@ public final class Renderer {
 		return concealed;
 	}
 
+	//~ if >=26.4 '(LevelRenderContext c)' -> '()'
 	public static void mainLoop(LevelRenderContext c) {
 		//? if >=1.21.5
 		if (IrisCompat.isRenderingShadowPass()) return;
@@ -464,6 +480,7 @@ public final class Renderer {
 			if (ox != legacyOrigin.x || oy != legacyOrigin.y || oz != legacyOrigin.z) legacyOrigin = new Vec3(ox, oy, oz);
 			legacyBuffer.beginFrame();
 			*///?}
+			//~ if >=26.4 'c.poseStack()' -> 'new PoseStack()'
 			draw(c.poseStack(), Target.isCrystalObstructed(evilHitResult));
 			//? if =1.8.9 {
 			/*get().push("flush");
@@ -484,6 +501,7 @@ public final class Renderer {
 	private static boolean featureObstructed;
 	private static final PoseStack featurePoseStack = new PoseStack();
 
+	//~ if >=26.4 'LevelRenderContext c' -> 'LevelSubmitContext c'
 	public static void collectSubmits(LevelRenderContext c) {
 		if (IrisCompat.isRenderingShadowPass()) return;
 		//? if >=26.3
@@ -575,19 +593,20 @@ public final class Renderer {
 			boolean quads = lc.screenOutline.enabled;
 			VertexConsumer buffer = quads && featureSink != null ? featureSink.apply(screenRenderType(lc.lineDepthTest, lc.lineBlend)) : startDrawing(!quads, lc.lineDepthTest, lc.lineBlend);
 			Pair<Color, Color> cols = lc.color.getColors(false, cfg.crystalHelperLineColor);
+			float width = lc.lineWidth * lineScale(quads);
 			Vertexer.beginLayer(lc.lineBlend);
 			try {
 				if (quads) {
 					if (looked != null && behindLookedAtFace(looked, pose, bounds)) lookedAt = null;
-					Vertexer.vertexScreenBox(layerPose, buffer, lc.shapeStyle == ShapeStyle.CLASSIC_BOX ? List.<Vec3[]>of(Vertexer.corners(bounds)) : shape.toAabbs().stream().map(Vertexer::corners).toList(), lc.screenOutline, cols, lc.color.alpha, lc.lineWidth, lc.cutFromCenter, lc.cutFromCorner, lc.outerThicknessMult, lc.innerThicknessMult);
+					Vertexer.vertexScreenBox(layerPose, buffer, lc.shapeStyle == ShapeStyle.CLASSIC_BOX ? List.<Vec3[]>of(Vertexer.corners(bounds)) : shape.toAabbs().stream().map(Vertexer::corners).toList(), lc.screenOutline, cols, lc.color.alpha, width, lc.cutFromCenter, lc.cutFromCorner, lc.outerThicknessMult, lc.innerThicknessMult);
 				} else if (lc.shapeStyle == ShapeStyle.CLASSIC_BOX) {
 					float[] alphas = new float[6];
 					Arrays.fill(alphas, lc.color.alpha);
-					Vertexer.vertexBoxLines(layerPose, buffer, bounds, cols, alphas, lc.lineWidth, lc.cutFromCenter, lc.cutFromCorner, lc.outerThicknessMult, lc.innerThicknessMult);
+					Vertexer.vertexBoxLines(layerPose, buffer, bounds, cols, alphas, width, lc.cutFromCenter, lc.cutFromCorner, lc.outerThicknessMult, lc.innerThicknessMult);
 				} else {
 					int c1 = cols.first().getRGB() & 0xFFFFFF;
 					int c2 = cols.second().getRGB() & 0xFFFFFF;
-					shape.forAllEdges((x1, y1, z1, x2, y2, z2) -> renderLine(new Line(new Vec3(x1, y1, z1), new Vec3(x2, y2, z2)), layerPose, buffer, c1, c2, min, normalised, lc.color.alpha, lc.lineWidth, lc.cutFromCenter, lc.cutFromCorner, lc.outerThicknessMult, lc.innerThicknessMult));
+					shape.forAllEdges((x1, y1, z1, x2, y2, z2) -> renderLine(new Line(new Vec3(x1, y1, z1), new Vec3(x2, y2, z2)), layerPose, buffer, c1, c2, min, normalised, lc.color.alpha, width, lc.cutFromCenter, lc.cutFromCorner, lc.outerThicknessMult, lc.innerThicknessMult));
 				}
 			} finally {
 				Vertexer.endLayer();

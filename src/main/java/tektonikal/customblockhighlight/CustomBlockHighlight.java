@@ -56,6 +56,7 @@ public class CustomBlockHighlight implements ModInitializer {
 		});
 		//? if >=26.2
 		LevelRenderEvents.COLLECT_SUBMITS.register(Renderer::collectSubmits);
+		//? if <26.4
 		LevelRenderEvents.END_MAIN.register(Renderer::mainLoop);
 		//? if >=26.2
 		FeatureRendererRegistry.register(CBHFeatureRenderer.TYPE, CBHFeatureRenderer::new);

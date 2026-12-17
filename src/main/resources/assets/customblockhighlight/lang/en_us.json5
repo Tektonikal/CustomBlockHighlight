@@ -37,7 +37,7 @@
       "behaviour": "Behaviour",
       "rotation": "Rotations",
       "movement": "Movement",
-      "restyle_other_outlines": "Compatability Mode",
+      "restyle_other_outlines": "Compatibility Mode",
       "restyle_other_outlines.description": "Draws outlines from other mods with your settings.",
       "easing": "Easing",
       "easing.description": "Moves the outline smoothly between targets.",
@@ -149,7 +149,10 @@
       "only_source_blocks": "Only Source Blocks",
       "holding_appropriate_item": "Only With Usable Item",
       "holding_appropriate_item_desc": "Only highlights fluids while you holding a boat, empty bucket, glass bottle, lily pad or frogspawn.",
-      "highlight_barriers": "Highlight Barriers",
+      "highlight_barriers": {
+        ".": "Highlight Barriers",
+        "description": "Highlights barriers even when they're invisible. When off, they're only highlighted in creative while holding a barrier."
+      },
       // only in the OneConfig menu
       "simple_mode": "Simple Mode",
       "simple_mode.description": "Shows less settings for ease of use.",

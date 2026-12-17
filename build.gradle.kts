@@ -16,6 +16,12 @@ val ploceus = if (isOrnithe) {
     extensions.getByType<PloceusGradleExtensionApi>().apply { setIntermediaryGeneration(2) }
 } else null
 
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "net.kyori" && requested.name == "adventure-platform-fabric" && requested.version?.startsWith("7.3.0-") == true) useVersion("7.3.0")
+    }
+}
+
 version = "${property("mod.version")}+${sc.current.version}"
 base.archivesName = property("mod.archives_name") as String
 
@@ -132,7 +138,7 @@ loom {
     }
 }
 
-if (project.name == "26.3.x" || project.name == "26.2.x") {
+if (project.name == "26.4.x" || project.name == "26.3.x" || project.name == "26.2.x") {
     fabricApi.configureTests {
         createSourceSet = true
         modId = "custom-block-highlight-gametest"

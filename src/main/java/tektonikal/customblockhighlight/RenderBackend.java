@@ -1,5 +1,5 @@
 package tektonikal.customblockhighlight;
-//? if =26.3 {
+//? if >=26.3 {
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.BlendOp;
@@ -26,6 +26,11 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.RenderPipelines;
 //?}
+//? if >=26.4 {
+/*import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.pipeline.variant.LineRenderPipelineVariant;
+*///?}
 //? if >=26.1 {
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
@@ -68,8 +73,10 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 //?}
 //? if >1.8.9
 import net.minecraft.resources.Identifier;
-//? if >=26.3
+//? if >=26.3 {
 import net.minecraft.util.profiling.Profiler;
+import org.apache.logging.log4j.LogManager;
+//?}
 import net.minecraft.world.phys.*;
 import org.joml.*;
 import tektonikal.customblockhighlight.util.*;
@@ -99,12 +106,38 @@ public final class RenderBackend {
 	}
 
 	//? if >=1.21.5 {
-	public static final RenderPipeline LINE_NO_DEPTH = evilPipeline(RenderPipelines.LINES_SNIPPET, "pipeline/evil-lines", DepthTestMode.ALWAYS_PASS, true, BlendFunction.TRANSLUCENT);
-	public static final RenderPipeline FILL_NO_DEPTH = evilPipeline(RenderPipelines.DEBUG_FILLED_SNIPPET, "pipeline/evil-fill", DepthTestMode.ALWAYS_PASS, false, BlendFunction.TRANSLUCENT);
-	public static final RenderPipeline LINES_CONCEALED_ONLY = evilPipeline(RenderPipelines.LINES_SNIPPET, "pipeline/eviler-lines", DepthTestMode.HIDDEN_ONLY, true, BlendFunction.TRANSLUCENT);
-	public static final RenderPipeline FILL_CONCEALED_ONLY = evilPipeline(RenderPipelines.DEBUG_FILLED_SNIPPET, "pipeline/eviler-fill", DepthTestMode.HIDDEN_ONLY, false, BlendFunction.TRANSLUCENT);
+	//? if >=26.4 {
+	/*
+	private static final RenderPipeline.Snippet LINES_SNIPPET = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+			.withVertexShader("core/rendertype_lines")
+			.withFragmentShader("core/rendertype_lines")
+			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
+			.withPrimitiveTopology(PrimitiveTopology.LINES)
+			.buildSnippet();
+	private static final RenderPipeline.Snippet DEBUG_FILLED_SNIPPET = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+			.withBindGroupLayout(BindGroupLayouts.PROJECTION)
+			.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+			.withVertexShader("core/position_color")
+			.withFragmentShader("core/position_color")
+			.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+			.withPrimitiveTopology(PrimitiveTopology.QUADS)
+			.buildSnippet();
+	*///?} else {
+	private static final RenderPipeline.Snippet LINES_SNIPPET = RenderPipelines.LINES_SNIPPET;
+	private static final RenderPipeline.Snippet DEBUG_FILLED_SNIPPET = RenderPipelines.DEBUG_FILLED_SNIPPET;
+	//?}
+	public static final RenderPipeline LINE_NO_DEPTH = evilPipeline(LINES_SNIPPET, "pipeline/evil-lines", DepthTestMode.ALWAYS_PASS, true, BlendFunction.TRANSLUCENT);
+	public static final RenderPipeline FILL_NO_DEPTH = evilPipeline(DEBUG_FILLED_SNIPPET, "pipeline/evil-fill", DepthTestMode.ALWAYS_PASS, false, BlendFunction.TRANSLUCENT);
+	public static final RenderPipeline LINES_CONCEALED_ONLY = evilPipeline(LINES_SNIPPET, "pipeline/eviler-lines", DepthTestMode.HIDDEN_ONLY, true, BlendFunction.TRANSLUCENT);
+	public static final RenderPipeline FILL_CONCEALED_ONLY = evilPipeline(DEBUG_FILLED_SNIPPET, "pipeline/eviler-fill", DepthTestMode.HIDDEN_ONLY, false, BlendFunction.TRANSLUCENT);
 	//don't use vanilla quad shader so we don't break other stuff with iris
-	private static final RenderPipeline FILL_NORMAL = evilPipeline(RenderPipelines.DEBUG_FILLED_SNIPPET, "pipeline/evil-fill-normal", DepthTestMode.NORMAL, false, BlendFunction.TRANSLUCENT);
+	private static final RenderPipeline FILL_NORMAL = evilPipeline(DEBUG_FILLED_SNIPPET, "pipeline/evil-fill-normal", DepthTestMode.NORMAL, false, BlendFunction.TRANSLUCENT);
+	//? if >=26.4 {
+	/*private static final RenderPipeline LINES_NORMAL = RenderPipelines.lines(new RenderPipelines.LinesParameters(LineRenderPipelineVariant.TRANSLUCENT, null));
+	*///?} else {
+	//~ if <26.3 'LINES_TRANSLUCENT' -> 'LINES'
+	private static final RenderPipeline LINES_NORMAL = RenderPipelines.LINES_TRANSLUCENT;
+	//?}
 	//? if >=26.2 {
 	private static final BlendFunction ADDITIVE_BLEND = new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA);
 	private static final BlendFunction MULTIPLY_BLEND = new BlendFunction(BlendFactor.ZERO, BlendFactor.SRC_COLOR, BlendFactor.ZERO, BlendFactor.ONE);
@@ -148,8 +181,8 @@ public final class RenderBackend {
 			String suffix = blend.name().toLowerCase(Locale.ROOT);
 			for (DepthTestMode mode : DepthTestMode.values()) {
 				String name = mode.name().toLowerCase(Locale.ROOT) + "-" + suffix;
-				pipelines[pipelineIndex(mode, true, blend)] = evilPipeline(RenderPipelines.LINES_SNIPPET, "pipeline/evil-lines-" + name, mode, true, function);
-				pipelines[pipelineIndex(mode, false, blend)] = evilPipeline(RenderPipelines.DEBUG_FILLED_SNIPPET, "pipeline/evil-fill-" + name, mode, false, function);
+				pipelines[pipelineIndex(mode, true, blend)] = evilPipeline(LINES_SNIPPET, "pipeline/evil-lines-" + name, mode, true, function);
+				pipelines[pipelineIndex(mode, false, blend)] = evilPipeline(DEBUG_FILLED_SNIPPET, "pipeline/evil-fill-" + name, mode, false, function);
 			}
 		}
 		return pipelines;
@@ -165,7 +198,7 @@ public final class RenderBackend {
 				if (mode == DepthTestMode.ALWAYS_PASS) continue;
 				for (boolean back : new boolean[]{false, true}) {
 					String name = (back ? "back-" : "front-") + mode.name().toLowerCase(Locale.ROOT) + "-" + blend.name().toLowerCase(Locale.ROOT);
-					pipelines[pipelineIndex(mode, back, blend)] = register(withDepth(builder(RenderPipelines.DEBUG_FILLED_SNIPPET, "pipeline/evil-fill-" + name, blendFunction(blend)).withCull(true), mode, false, back ? -FILL_BIAS : FILL_BIAS));
+					pipelines[pipelineIndex(mode, back, blend)] = register(withDepth(builder(DEBUG_FILLED_SNIPPET, "pipeline/evil-fill-" + name, blendFunction(blend)).withCull(true), mode, false, back ? -FILL_BIAS : FILL_BIAS));
 				}
 			}
 		}
@@ -202,6 +235,9 @@ public final class RenderBackend {
 	}
 
 	private static RenderPipeline register(RenderPipeline.Builder builder) {
+		//? if >=26.4 {
+		/*return builder.build();
+		*///?} else
 		return RenderPipelines.register(builder.build());
 	}
 
@@ -213,8 +249,7 @@ public final class RenderBackend {
 		return switch (mode) {
 			case ALWAYS_PASS -> lines ? LINE_NO_DEPTH : FILL_NO_DEPTH;
 			case HIDDEN_ONLY -> lines ? LINES_CONCEALED_ONLY : FILL_CONCEALED_ONLY;
-			//~ if <26.3 'LINES_TRANSLUCENT' -> 'LINES'
-			case NORMAL -> lines ? RenderPipelines.LINES_TRANSLUCENT : FILL_NORMAL;
+			case NORMAL -> lines ? LINES_NORMAL : FILL_NORMAL;
 		};
 	}
 	//?}
@@ -344,7 +379,7 @@ public final class RenderBackend {
 				RenderSetup.builder(getPipeline(mode, lines, blend)).createRenderSetup()));
 	}
 
-	static final RenderType SCREEN_DEPTH = RenderType.create("cbh_screen_depth", RenderSetup.builder(evilPipeline(RenderPipelines.DEBUG_FILLED_SNIPPET, "pipeline/evil-screen-depth", DepthTestMode.NORMAL, true,
+	static final RenderType SCREEN_DEPTH = RenderType.create("cbh_screen_depth", RenderSetup.builder(evilPipeline(DEBUG_FILLED_SNIPPET, "pipeline/evil-screen-depth", DepthTestMode.NORMAL, true,
 			new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE))).createRenderSetup());
 
 	public static VertexConsumer startDrawing(boolean lines, DepthTestMode mode, BlendMode blend) {
@@ -383,9 +418,10 @@ public final class RenderBackend {
 	private static TextureTarget opaqueDepth;
 	private static boolean opaqueDepthCopied;
 	private static boolean drewLastFrame;
+	private static boolean depthCopyBroken;
 
 	public static void copyOpaqueDepth() {
-		if (!getActiveInstance().enableModRendering) return;
+		if (depthCopyBroken || !getActiveInstance().enableModRendering) return;
 		HitResult hit = drewLastFrame ? null : Target.getHitResult();
 		if (!drewLastFrame && (hit == null || hit.getType() == HitResult.Type.MISS)) return;
 		var cfg = getActiveInstance();
@@ -399,8 +435,13 @@ public final class RenderBackend {
 		profiler.push("depthCopy");
 		if (opaqueDepth == null) opaqueDepth = new TextureTarget("CBH opaque depth", main.width, main.height, null, main.getDepthTexture().getFormat());
 		else if (opaqueDepth.width != main.width || opaqueDepth.height != main.height) opaqueDepth.resize(main.width, main.height);
-		opaqueDepth.copyDepthFrom(main);
-		opaqueDepthCopied = true;
+		try {
+			opaqueDepth.copyDepthFrom(main);
+			opaqueDepthCopied = true;
+		} catch (IllegalStateException e) {
+			LogManager.getLogger("CustomBlockHighlight").warn("Depth copy failed, disabling it", e);
+			depthCopyBroken = true;
+		}
 		profiler.pop();
 		profiler.pop();
 	}
@@ -422,11 +463,13 @@ public final class RenderBackend {
 			//? if >=26.3
 			if (useOpaqueDepth) depthTexture = opaqueDepth.getDepthTextureView();
 			GpuBufferSlice dynamicTransforms = transformUniform();
+			//~ if >=26.4 '"CBH pass", colorTexture' -> '"CBH pass", RenderPassLayouts.COLOR_DEPTH, colorTexture'
 			try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "CBH pass", colorTexture, Optional.empty(), depthTexture, OptionalDouble.empty())) {
 				for (PendingDraw pending : pendingDraws) {
 					StagedVertexBuffer.ExecuteInfo info = stagedOutlineBuffer.getExecuteInfo(pending.draw());
 					if (info == null) continue;
 					//? if >=26.3 {
+					//~ if >=26.4 'pending.pipeline())' -> 'pending.pipeline(), RenderPassLayouts.COLOR_DEPTH.subpass(0))'
 					renderPass.setPipeline(RenderSystem.getCompiledPipeline(pending.pipeline()));
 					//?} else
 					//renderPass.setPipeline(pending.pipeline());

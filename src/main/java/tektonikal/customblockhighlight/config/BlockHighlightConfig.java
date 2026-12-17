@@ -58,8 +58,8 @@ public class BlockHighlightConfig {
 		layers = new ArrayList<>(layers.stream().filter(Objects::nonNull).limit(MAX_LAYERS).toList());
 		if (fillCol == null) fillCol = defaults.fillCol;
 		fillCol.fixNulls(defaults.fillCol);
-		LineConfig fallback = newLayer();
 		for (LineConfig layer : layers) {
+			LineConfig fallback = layer == layers.getFirst() ? defaults.layers.getFirst() : newLayer();
 			if (layer.color == null) layer.color = fallback.color;
 			layer.color.fixNulls(fallback.color);
 			if (layer.shapeStyle == null) layer.shapeStyle = fallback.shapeStyle;

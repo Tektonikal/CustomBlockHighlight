@@ -36,8 +36,12 @@ public abstract class YACLScreenMixin extends Screen {
 	}
 
 	@WrapMethod(method = "extractBackground")
+	//? if <26.4 {
 	void yeah(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick, Operation<Void> original) {
+	//?} else
+	//void yeah(GuiGraphicsExtractor guiGraphics, Operation<Void> original) {
 		if (!YaclMenu.isOwnConfig(config)) {
+			//~ if >=26.4 'guiGraphics, mouseX, mouseY, partialTick)' -> 'guiGraphics)'
 			original.call(guiGraphics, mouseX, mouseY, partialTick);
 			return;
 		}
@@ -58,6 +62,7 @@ public abstract class YACLScreenMixin extends Screen {
 		boolean preview = PresetsScreen.shouldRender(PresetsScreen.Preset.CURRENT_CONFIG);
 		if (preview) PresetsScreen.addPreview(guiGraphics, PresetsScreen.Preset.CURRENT_CONFIG, slot, xAngleTweener.getF(), yAngleTweener.getF());
 		guiGraphics.nextStratum();
+		//~ if >=26.4 'guiGraphics, mouseX, mouseY, partialTick)' -> 'guiGraphics)'
 		super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
 		if (preview) PresetsScreen.addPreview(guiGraphics, PresetsScreen.Preset.CURRENT_CONFIG, slot, xAngleTweener.getF(), yAngleTweener.getF());
 		//?} else {

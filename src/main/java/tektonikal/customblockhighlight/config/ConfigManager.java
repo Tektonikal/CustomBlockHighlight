@@ -121,7 +121,9 @@ public final class ConfigManager {
 	private static void migrateFixedLayers(JsonObject json, BlockHighlightConfig config) {
 		List<BlockHighlightConfig.LineConfig> layers = new ArrayList<>();
 		for (String key : new String[]{"primary", "secondary", "tertiary"}) {
-			if (json.get(key) instanceof JsonObject layer) layers.add(GSON.fromJson(layer, BlockHighlightConfig.LineConfig.class));
+			if (!(json.get(key) instanceof JsonObject layer)) continue;
+			BlockHighlightConfig.LineConfig lc = GSON.fromJson(layer, BlockHighlightConfig.LineConfig.class);
+			if (layers.isEmpty() || lc.enabled) layers.add(lc);
 		}
 		if (layers.isEmpty()) return;
 		config.outlineEnabled = layers.getFirst().enabled;

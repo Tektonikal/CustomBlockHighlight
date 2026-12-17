@@ -123,9 +123,13 @@ public class PresetsScreen extends Screen {
 		}, value -> Component.empty()) {
 			//? if >=1.21.11 {
 			@Override
+			//? if <26.4 {
 			protected void extractContents(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+			//?} else
+			//protected void extractContents(@NonNull GuiGraphicsExtractor graphics) {
 				extractDefaultSprite(graphics);
 				extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
+				//~ if >=26.4 'isMouseOver(mouseX, mouseY)' -> 'isMouseOver(graphics.mouseX(), graphics.mouseY())'
 				if (isMouseOver(mouseX, mouseY) || isFocused()) {
 					hoveredPreset = preset;
 				}
@@ -195,7 +199,11 @@ public class PresetsScreen extends Screen {
 
 	//? if >=26.1 {
 	@Override
+	//? if <26.4 {
 	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	//?} else
+	//public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+		//~ if >=26.4 'graphics, mouseX, mouseY, a)' -> 'graphics)'
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		for (Preset preset : Preset.values()) {
 			if (preset != Preset.CURRENT_CONFIG) {
@@ -208,7 +216,10 @@ public class PresetsScreen extends Screen {
 	}
 
 	@Override
+	//? if <26.4 {
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	//?} else
+	//public void extractBackground(GuiGraphicsExtractor graphics) {
 		tweener.update();
 		xAngleTweener.update();
 		yAngleTweener.update();
@@ -226,6 +237,7 @@ public class PresetsScreen extends Screen {
 			}
 		}
 		graphics.nextStratum();
+		//~ if >=26.4 'graphics, mouseX, mouseY, a)' -> 'graphics)'
 		super.extractBackground(graphics, mouseX, mouseY, a);
 	}
 	//?} elif >1.8.9 {

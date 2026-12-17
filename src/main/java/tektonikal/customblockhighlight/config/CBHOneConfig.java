@@ -86,9 +86,18 @@ public class CBHOneConfig extends Config {
 		if (instance == null || instance.properties == null) return;
 		for (Property<?> property : instance.properties) property.revaluateDisplay();
 		//? if =1.8.9 || =1.21.1 || >=1.21.11 {
-		if (instance.layers != null) for (Tree page : instance.layers.trees()) page.onAllProps((id, property) -> property.revaluateDisplay());
+		if (instance.layers != null) for (Tree page : instance.layers.trees()) revaluate(page);
 		//?}
 	}
+
+	//? if =1.8.9 || =1.21.1 || >=1.21.11 {
+	private static void revaluate(Tree tree) {
+		for (Node node : tree.map.values()) {
+			if (node instanceof Property<?> property) property.revaluateDisplay();
+			else if (node instanceof Tree child) revaluate(child);
+		}
+	}
+	//?}
 
 	public static void openPresets() {
 		//? if >1.8.9 {
