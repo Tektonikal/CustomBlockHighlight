@@ -21,10 +21,12 @@
     *///?}
     //? if >1.8.9 && <26.2
     //,"LevelRendererMixin"
-    //? if >=26.2 {
+    //? if >=26.2
     ,"ShapeOutlineFeatureRendererMixin"
-    //?}
-    //? if >=26.3
+    //? if >=26.3 {
     ,"OitDepthMixin"
+    ,"BreakingOverlayMixin"
+    ,"CrumblingOverlayMixin"
+    //?}
   ]
 }

@@ -17,7 +17,7 @@ public final class IrisCompat {
 	}
 	//?}
 
-	static boolean isShaderPackInUse() {
+	public static boolean isShaderPackInUse() {
 		return LOADED && Api.packInUse();
 	}
 

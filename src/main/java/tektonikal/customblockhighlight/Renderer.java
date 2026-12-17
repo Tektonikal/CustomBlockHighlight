@@ -23,6 +23,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
 //?} elif >1.8.9 && <1.21.2
 //import net.minecraft.client.renderer.RenderType;
+//? if >=26.3
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.*;
@@ -558,6 +560,9 @@ public final class Renderer {
 	}
 
 	//? if >=26.3 {
+	public static SubmitNodeCollector oitCrumblingTarget;
+	public static boolean classicCrumblingToOverlay;
+
 	static boolean needsPostOitPass() {
 		return !featureFrame || !queuedOutlines.isEmpty();
 	}
