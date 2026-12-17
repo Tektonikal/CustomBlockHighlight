@@ -43,9 +43,6 @@ import net.minecraft.client.renderer.StagedVertexBuffer;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import net.minecraft.client.renderer.MappableRingBuffer;
 import org.lwjgl.system.MemoryUtil;
-*///?} elif >=1.21.4 {
-/*import net.minecraft.client.renderer.CoreShaders;
-import org.lwjgl.opengl.GL11;
 *///?} elif >1.8.9 {
 /*import net.minecraft.client.renderer.GameRenderer;
 import org.lwjgl.opengl.GL11;
@@ -256,11 +253,7 @@ public final class RenderBackend {
 	}
 	//?}
 
-	//? if >=1.21.4 && <1.21.5 {
-	/*public static void setDrawShader(boolean lines) {
-		RenderSystem.setShader(lines ? CoreShaders.RENDERTYPE_LINES : CoreShaders.POSITION_COLOR);
-	}
-	*///?} elif <1.21.4 && >1.8.9 {
+	//? if >1.8.9 && <1.21.4 {
 	/*public static void setDrawShader(boolean lines) {
 		RenderSystem.setShader(lines ? GameRenderer::getRendertypeLinesShader : GameRenderer::getPositionColorShader);
 	}
@@ -336,10 +329,6 @@ public final class RenderBackend {
 	//?} elif >=1.21.11 {
 	/*private static GpuBufferSlice transformUniform(float width) {
 		return RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), new Vector4f(1f, 1f, 1f, 1f), new Vector3f(), new Matrix4f());
-	}
-	*///?} elif >=1.21.5 {
-	/*private static GpuBufferSlice transformUniform(float width) {
-		return RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(), new Vector4f(1f, 1f, 1f, 1f), new Vector3f(), new Matrix4f(), width);
 	}
 	*///?}
 
