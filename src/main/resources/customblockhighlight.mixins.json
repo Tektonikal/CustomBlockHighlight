@@ -19,6 +19,8 @@
     /*,"LiquidBlockMixin"
     ,"WorldRendererMixin"
     *///?}
+    //? if >1.8.9 && <26.2
+    //,"LevelRendererMixin"
     //? if >=26.2 {
     ,"ShapeOutlineFeatureRendererMixin"
     //?}

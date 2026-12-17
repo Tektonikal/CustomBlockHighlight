@@ -192,10 +192,8 @@ public class CBHOneConfig extends Config {
 		aliases("see through", "xray", "through walls");
 		dropdown("fillBlend", "cbh.config.blendMode", "cbh.config.blendMode.description", BlendMode.class, BlendMode::key, c -> c.fillBlend, (c, v) -> c.fillBlend = v, fill);
 		aliases("additive", "multiply", "screen", "invert", "subtract", "glow");
-		//? if =1.8.9 {
-		/*toggle("fillOverCracks", "cbh.config.fill_over_cracks", "cbh.config.fill_over_cracks.description", c -> c.fillOverCracks, (c, v) -> c.fillOverCracks = v, fill);
+		toggle("fillOverCracks", "cbh.config.fill_over_cracks", "cbh.config.fill_over_cracks.description", c -> c.fillOverCracks, (c, v) -> c.fillOverCracks = v, fill);
 		aliases("cracks", "breaking", "mining", "destroy");
-		*///?}
 		screenOutline("fill", c -> c.fillScreenOutline, fill, false);
 
 		group("cbh.config.visuals", "cbh.config.animations");

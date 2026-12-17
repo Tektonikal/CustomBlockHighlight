@@ -39,10 +39,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import tektonikal.customblockhighlight.CustomBlockHighlight;
 import tektonikal.customblockhighlight.Renderer;
-import tektonikal.customblockhighlight.config.BlockHighlightConfig;
 import tektonikal.customblockhighlight.legacy.LegacyClient;
-import tektonikal.customblockhighlight.legacy.LevelRenderContext;
-import com.mojang.blaze3d.vertex.PoseStack;
 
 @Mixin(GameRenderer.class)
 public class GameRendererMixin {
@@ -54,13 +51,18 @@ public class GameRendererMixin {
 	}
 
 	@Inject(method = "render(IFJ)V", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiler/Profiler;popPush(Ljava/lang/String;)V", args = "ldc=destroyProgress"))
-	private void cbh$renderOutline(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
-		if (!BlockHighlightConfig.getActiveInstance().fillOverCracks) Renderer.mainLoop(new LevelRenderContext(new PoseStack()));
+	private void cbh$beforeCracks(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
+		Renderer.drawAt(Renderer.Slot.BEFORE_CRACKS);
 	}
 
 	@Inject(method = "render(IFJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/world/WorldRenderer;renderMiningProgress(Lnet/minecraft/client/render/vertex/Tesselator;Lnet/minecraft/client/render/vertex/BufferBuilder;Lnet/minecraft/entity/Entity;F)V", shift = At.Shift.AFTER))
-	private void cbh$renderOverCracks(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
-		if (BlockHighlightConfig.getActiveInstance().fillOverCracks) Renderer.mainLoop(new LevelRenderContext(new PoseStack()));
+	private void cbh$afterCracks(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
+		Renderer.drawAt(Renderer.Slot.AFTER_CRACKS);
+	}
+
+	@Inject(method = "render(IFJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/world/WorldRenderer;render(Lnet/minecraft/client/render/block/BlockLayer;DILnet/minecraft/entity/Entity;)I", ordinal = 3, shift = At.Shift.AFTER))
+	private void cbh$last(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
+		Renderer.drawAt(Renderer.Slot.LAST);
 	}
 }
 *///?}

@@ -17,8 +17,12 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 //import tektonikal.customblockhighlight.legacy.LevelRenderContext;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-//? if >=26.2
+//? if >1.8.9 && <26.1
+//import net.minecraft.client.renderer.ItemBlockRenderTypes;
+//? if >=26.2 {
 import net.minecraft.client.renderer.rendertype.RenderType;
+//?} elif >1.8.9 && <1.21.2
+//import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.*;
@@ -27,7 +31,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 //?} else {
-/*import net.minecraft.inventory.Inventory;
+/*import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.profiler.Profiler;
 import net.minecraft.world.WorldSettings;
@@ -439,7 +444,51 @@ public final class Renderer {
 
 	//~ if >=26.4 '(LevelRenderContext c)' -> '()'
 	public static void mainLoop(LevelRenderContext c) {
-		//? if >=1.21.5
+		//? if <26.2 {
+		/*if (slot() == Slot.LAST) drawFrame(c.poseStack());
+		*///?} else {
+		//~ if >=26.4 'c.poseStack()' -> 'new PoseStack()'
+		drawFrame(c.poseStack());
+		//?}
+	}
+
+	//? if <26.2 {
+	/*public enum Slot { BEFORE_CRACKS, AFTER_CRACKS, LAST }
+
+	private static Slot slot() {
+		HitResult hit = tick();
+		// translucent targets draw last so their own block doesn't wash out the fill
+		if (hit == null || shaderPackInUse() || isTranslucentTarget(hit)) return Slot.LAST;
+		return getActiveInstance().fillOverCracks ? Slot.AFTER_CRACKS : Slot.BEFORE_CRACKS;
+	}
+
+	public static void drawAt(Slot slot) {
+		if (slot() == slot) drawFrame(new PoseStack());
+	}
+
+	private static boolean shaderPackInUse() {
+		//? if >1.8.9 {
+		return IrisCompat.isShaderPackInUse();
+		//?} else
+		//return false;
+	}
+	*///?}
+
+	private static boolean isTranslucentTarget(HitResult hit) {
+		if (!(hit instanceof BlockHitResult block) || hit.getType() == HitResult.Type.MISS) return false;
+		var state = mc.level.getBlockState(block.getBlockPos());
+		//? if >=26.1 {
+		return mc.getModelManager().getBlockStateModelSet().get(state).hasMaterialFlag(1);
+		//?} elif >=1.21.2 {
+		/*return ItemBlockRenderTypes.getChunkRenderType(state).sortOnUpload();
+		*///?} elif >1.8.9 {
+		/*return ItemBlockRenderTypes.getChunkRenderType(state) == RenderType.translucent();
+		*///?} else
+		//return state.getBlock().getRenderLayer() == BlockLayer.TRANSLUCENT;
+	}
+
+	private static void drawFrame(PoseStack stack) {
+		//? if >1.8.9
 		if (IrisCompat.isRenderingShadowPass()) return;
 		//? if >=26.2 {
 		if (featureFrame) {
@@ -458,8 +507,7 @@ public final class Renderer {
 			if (ox != legacyOrigin.x || oy != legacyOrigin.y || oz != legacyOrigin.z) legacyOrigin = new Vec3(ox, oy, oz);
 			legacyBuffer.beginFrame();
 			*///?}
-			//~ if >=26.4 'c.poseStack()' -> 'new PoseStack()'
-			draw(c.poseStack(), Target.isCrystalObstructed(evilHitResult));
+			draw(stack, Target.isCrystalObstructed(evilHitResult));
 			//? if =1.8.9 {
 			/*get().push("flush");
 			legacyBuffer.drawFrame(ox - cam.x, oy - cam.y, oz - cam.z, true);
@@ -475,6 +523,7 @@ public final class Renderer {
 	}
 
 	//? if >=26.2 {
+	public static final int AFTER_CRACKS_ORDER = 1000;
 	private static boolean featureFrame;
 	private static boolean featureObstructed;
 	private static final PoseStack featurePoseStack = new PoseStack();
@@ -489,12 +538,15 @@ public final class Renderer {
 		if (evilHitResult == null) return;
 		boolean translucentTarget = isTranslucentTarget(evilHitResult);
 		featureObstructed = Target.isCrystalObstructed(evilHitResult);
-		c.submitNodeCollector().submitCustom(IrisCompat.isShaderPackInUse() ? SubmitRenderPhases.TRANSLUCENT_CUSTOM_GEOMETRY : translucentTarget ? SubmitRenderPhases.AFTER_TERRAIN : SubmitRenderPhases.SHAPE_OUTLINES, CBHFeatureRenderer.WORLD);
-	}
-
-	private static boolean isTranslucentTarget(HitResult hit) {
-		return hit instanceof BlockHitResult block && hit.getType() != HitResult.Type.MISS
-				&& mc.getModelManager().getBlockStateModelSet().get(mc.level.getBlockState(block.getBlockPos())).hasMaterialFlag(1);
+		if (IrisCompat.isShaderPackInUse()) {
+			c.submitNodeCollector().submitCustom(SubmitRenderPhases.TRANSLUCENT_CUSTOM_GEOMETRY, CBHFeatureRenderer.WORLD);
+		} else if (translucentTarget) {
+			c.submitNodeCollector().submitCustom(SubmitRenderPhases.AFTER_TERRAIN, CBHFeatureRenderer.WORLD);
+		} else if (getActiveInstance().fillOverCracks) {
+			c.submitNodeCollector().order(AFTER_CRACKS_ORDER).submitCustom(SubmitRenderPhases.BREAKING_OVERLAY, CBHFeatureRenderer.WORLD);
+		} else {
+			c.submitNodeCollector().submitCustom(SubmitRenderPhases.SHAPE_OUTLINES, CBHFeatureRenderer.WORLD);
+		}
 	}
 
 	public static void drawWorld(Function<RenderType, VertexConsumer> sink) {
