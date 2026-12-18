@@ -24,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import tektonikal.customblockhighlight.config.BlockHighlightConfig;
+import tektonikal.customblockhighlight.legacy.CeraShaders;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +56,7 @@ public class WorldRendererMixin {
 	@WrapOperation(method = "renderEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/block/entity/BlockEntityRenderDispatcher;render(Lnet/minecraft/block/entity/BlockEntity;FI)V", ordinal = 2))
 	private void cbh$deferBlockEntityCrack(BlockEntityRenderDispatcher dispatcher, BlockEntity entity, float tickDelta, int stage, Operation<Void> original) {
 		BlockHighlightConfig cfg = BlockHighlightConfig.getActiveInstance();
-		if (cfg.fillOverCracks || !cfg.enableModRendering || !cfg.fillEnabled && !cfg.outlineEnabled || Minecraft.getInstance().options.hideGui && !cfg.showWhenNoHud || !cbh$isHighlighted(entity)) {
+		if (cfg.fillOverCracks || CeraShaders.active() || !cfg.enableModRendering || !cfg.fillEnabled && !cfg.outlineEnabled || Minecraft.getInstance().options.hideGui && !cfg.showWhenNoHud || !cbh$isHighlighted(entity)) {
 			original.call(dispatcher, entity, tickDelta, stage);
 		} else {
 			cbh$blockEntityCracks.add(() -> original.call(dispatcher, entity, tickDelta, stage));
