@@ -34,6 +34,7 @@ public class CustomBlockHighlight implements ModInitializer {
 	public static final Tweener xAngleTweener = new Tweener(() -> xAngle, 20);
 	public static final Tweener yAngleTweener = new Tweener(() -> yAngle, 20);
 	private static long lastFrameNs = System.nanoTime();
+	private static long lastWorldFrameNs = lastFrameNs;
 	private static long frameTimeNs = 16_666_666L;
 	public static int frame;
 
@@ -85,6 +86,12 @@ public class CustomBlockHighlight implements ModInitializer {
 		long now = System.nanoTime();
 		frameTimeNs = now - lastFrameNs;
 		lastFrameNs = now;
+	}
+
+	// other mods can skip drawing the world on some frames, so easing has to cover the time since it was last drawn
+	static void onWorldFrame() {
+		frameTimeNs = lastFrameNs - lastWorldFrameNs;
+		lastWorldFrameNs = lastFrameNs;
 	}
 
 	public static double easeFactor(float speed) {

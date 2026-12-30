@@ -672,6 +672,7 @@ public final class Renderer {
 	private static HitResult tick() {
 		if (tickedFrame != CustomBlockHighlight.frame) {
 			tickedFrame = CustomBlockHighlight.frame;
+			CustomBlockHighlight.onWorldFrame();
 			get().push(PROFILED);
 			tickedHit = advance();
 			get().pop();
